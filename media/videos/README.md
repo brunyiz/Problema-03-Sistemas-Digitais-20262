@@ -2,7 +2,7 @@
 
 ## 01 — Modo Light
 
-COLE A URL DO VÍDEO AQUI
+https://github.com/user-attachments/assets/7cf9c1b6-2515-47ce-aa78-c1ce3653766e
 
 ## 02 — Modo Normal
 
