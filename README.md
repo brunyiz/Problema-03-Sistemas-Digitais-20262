@@ -1,6 +1,8 @@
 # Bee Defense
 
-**TEC499 — Sistemas Digitais · UEFS · PBL03 · Grupo 04 · 2026.2**
+**TEC499 - Sistemas Digitais**
+**UEFS**
+**PBL03 - Grupo 04 - 2026.2**
 
 Jogo de defesa em arena desenvolvido para a plataforma DE1-SoC, integrando uma aplicação em C, um driver em Assembly ARM e um coprocessador gráfico implementado em Verilog na FPGA Cyclone V. A jogadora controla uma abelha que precisa sobreviver a cinco ondas, eliminar inimigos, administrar energia e utilizar coletáveis. O vídeo é gerado pelo hardware, sem bibliotecas gráficas na aplicação.
 
