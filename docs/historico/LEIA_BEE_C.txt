@@ -1,0 +1,50 @@
+BEE DEFENSE - codigo C modular (revisao letras + pausa + correcoes)
+
+COMPILAR (na DE1-SoC, nesta pasta):
+   gcc -std=gnu99 -O2 -Wall *.c gpu_driver_arm.S -o bee_defense -lm -lrt
+   (ou so: make)
+EXECUTAR:   sudo ./bee_defense
+   (mouse e teclado sao detectados sozinhos; manual opcional:
+    sudo ./bee_defense /dev/input/eventN /dev/input/eventM)
+DIAGNOSTICO DE QUADROS:   BEE_DIAG=1 sudo -E ./bee_defense
+  imprime a cada ~2 s quantos quadros tiveram comandos fora do VBlank (1,44 ms),
+  o pior tempo e quantos comandos por quadro. Use para medir o tremor na placa.
+
+HARDWARE (1 arquivo): hardware/motor_sprites.v substitui src/motor_sprites.v.
+  - remove o override do modo menu (IDs 0..8 forcavam padroes da numeracao
+    antiga; com a ROM v04 o cursor virava a letra "A");
+  - padroes iniciais na numeracao v04. Recompile e reprograme.
+
+PADROES (sprite_patterns_v05.mif, ver bee_config.h) - conferido contra os PNGs:
+  favo 0, mira 1, letras A-Z = 2..27, ',' '!' '?' = 28..30, digitos 9..0 = 31..40
+  (ordem DECRESCENTE), abelha 41/42, vespa 44/45, verde 46/47, vermelha 49/50,
+  coracoes 52/53/54, raios 55/56/57, tiros 58..63.
+
+O QUE MUDOU
+  Letras em sprites: PLAY/EXIT, pausa, VICTORY!/GAME OVER e banner de onda.
+  Pausa (botao direito/ESC/P): PAUSED + RESUME / RESTART / RETURN TO MENU.
+    RESUME e RESTART = 2 retangulos; RETURN TO MENU = os 2 triangulos juntos.
+  Tiro 1 e 2: custos 8 e 4 (antes 1 e 1, invisiveis na barra de 100). A
+    energia so regenera 0,7 s apos o ultimo tiro, entao a barra desce visivel.
+    O custo so e cobrado se o tiro realmente sai.
+  Tremedeira do scroll: o passo era por tempo acumulado (alternava 2 e 3
+    quadros). Agora e cadencia fixa de 3 quadros, a logica roda antes e o
+    SCROLL e enviado primeiro, seguido de todos os sprites, no mesmo VBlank.
+  Diagonal: cada eixo anda 0,707 tile por passo; a velocidade fica igual a reta.
+  Banner de onda: faixa (retangulo) + 2 setas (triangulos) + "WAVE 3" e, por
+    tipo de inimigo, icone + quantidade (digitos em sprites).
+
+VERIFICADO (GPU simulada, sem a placa): menu->jogo->pausa->RESUME/RESTART/
+  RETURN->EXIT, derrota e vitoria, 0 comandos invalidos, diagonal 28+28 passos
+  em 2 s contra 40 na reta, scroll sempre antes dos sprites do quadro.
+NAO VERIFICADO: tremor na placa (use BEE_DIAG), Quartus, a arte real das telas.
+LIMITES: 32 IDs; o glifo do "I" na ROM parece um "i" minusculo (arte).
+Veja ESTRUTURA_MODULOS.md para o mapa dos modulos.
+
+------------------------------------------------------------------
+DRIVER EM ASSEMBLY (arquivo proprio)
+  gpu_driver_arm.S                  -> o driver ORIGINAL, intocado (e o que o Makefile compila).
+  driver/gpu_driver_arm_comentado.S -> a MESMA coisa, so com comentarios para estudo.
+Prova: ambos montados com clang --target=armv7-linux-gnueabihf geram objetos
+identicos byte a byte (md5 93ca93bdfbcceb4b781fc0a709b2ad07). Para compilar usando
+a versao comentada: troque gpu_driver_arm.S por driver/gpu_driver_arm_comentado.S no Makefile.

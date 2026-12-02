@@ -1,0 +1,47 @@
+BEE DEFENSE — ARSENAL
+
+1. Abra src/PBL_1-SD_grupo_4.qpf no Quartus, execute Full Compilation
+   e carregue o novo .sof. O segundo triangulo requer o RTL atualizado.
+2. Na DE1-SoC, no diretorio com bee_defense.c e gpu_driver_arm.S:
+   gcc -std=gnu99 -O2 -Wall bee_defense.c gpu_driver_arm.S -o bee_defense -lm -lrt
+   sudo ./bee_defense /dev/input/event0 /dev/input/event1
+   Se necessario, confirme os dispositivos em /proc/bus/input/devices.
+
+CONTROLES
+Teclas numericas da fileira superior ou do teclado numerico:
+1: padrao 19, dano 1, custo 1, um tiro por clique.
+2: padrao 20, dano 0,5, custo 1, rajada ao segurar o botao esquerdo.
+3: padrao 21, dano 3, custo 10, um tiro por clique com dano em area.
+4: padrao 22, dano 2, custo 4, um tiro por clique.
+O dano aos inimigos e contabilizado em meios pontos inteiros. O dano
+e o padrao de um tiro em voo nao mudam ao trocar a arma.
+
+COMBATE
+- A arma 3 faz aparecer uma estrela amarela por 0,30 s no impacto.
+  Acerta uma vez cada inimigo no tile do impacto ou nos oito tiles
+  vizinhos. Caso a colisao direta esteja na borda, o alvo direto
+  tambem recebe o dano, uma unica vez.
+- Cada abelha verde visivel tenta disparar a cada segundo, com o
+  padrao 24 e dano 1. Cada vermelha visivel faz o mesmo com o padrao
+  25 e dano 2. O tiro vermelho segue a jogadora ate completar 2 s;
+  a partir dai conserva a velocidade e a direcao que tinha.
+- Os 32 IDs existentes foram redistribuidos: 0 cursor, 1–5 vida,
+  6 energia, 7 jogadora, 8–13 inimigos, 14–22 tiros verdes,
+  23–26 tiros vermelhos, 27–31 tiros da jogadora. ID e padrao da ROM
+  sao coisas distintas. Se todos os IDs de um tipo de tiro estiverem
+  ocupados, outro tiro desse tipo aguarda espaco.
+
+POLIGONOS
+A FPGA guarda dois triangulos e dois retangulos de forma independente.
+Os dois triangulos sobrepostos formam a estrela. A barra de energia
+usa um retangulo e pode continuar visivel ao mesmo tempo. Dois impactos
+proximos causam dano separadamente; o mais recente substitui a estrela
+visual. Os comandos entram em sequencia, mas as formas permanecem
+no mesmo quadro. Consultar ISA.txt para a selecao de slot do triangulo.
+
+VALIDACAO
+O driver Assembly foi montado para ARM. A logica do jogo foi exercitada
+com uma GPU simulada. O teste Verilog enviou comandos pela FIFO e
+conferiu na saida do rasterizador as duas metades da estrela, os dois
+retangulos e a remocao independente de um triangulo.
+Faltam a compilacao completa no Quartus e o teste na DE1-SoC.

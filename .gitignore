@@ -1,0 +1,9 @@
+software/bee_defense
+software/*.csv
+software/cpu_*.txt
+*.o
+core
+core.*
+src/db/
+src/incremental_db/
+__pycache__/

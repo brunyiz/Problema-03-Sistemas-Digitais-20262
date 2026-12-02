@@ -1,0 +1,2 @@
+Documentos históricos e ISA.txt foram preservados como enviados. Podem conter valores antigos. Os três README.md e docs/isa/ISA.md são as referências atualizadas.
+Auditoria: software/tests/rodar.sh falhou em testar_modos (linha 52, asserção antiga MAX_TIROS). Testes HDL não reexecutados: iverilog indisponível. Não houve alteração em fonte da aplicação, driver ou RTL.

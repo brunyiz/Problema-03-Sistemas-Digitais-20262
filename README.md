@@ -1,14 +1,31 @@
-# Bee Defense
+# 🐝 Bee Defense
 
-**TEC499 - Sistemas Digitais**
-**UEFS**
-**PBL03 - Grupo 04 - 2026.2**
+**Universidade Estadual de Feira de Santana — UEFS**
+
+Departamento de Tecnologia — Área de Eletrônica
+
+**Curso** — Bacharelado em Engenharia de Computação  
+**Disciplina** — TEC499 — MI Sistemas Digitais  
+**Docente** — Angelo Duarte  
+**Etapa** — Problema 3 — 2026.2  
+**Equipe** — Grupo 04
+
+**Discentes**
+
+- Bruna de Almeida Nascimento
+- Carlos Daniel da Silva Jesus
+- Diego Mercês Almeida
 
 Jogo de defesa em arena desenvolvido para a plataforma DE1-SoC, integrando uma aplicação em C, um driver em Assembly ARM e um coprocessador gráfico implementado em Verilog na FPGA Cyclone V. A jogadora controla uma abelha que precisa sobreviver a cinco ondas, eliminar inimigos, administrar energia e utilizar coletáveis. O vídeo é gerado pelo hardware, sem bibliotecas gráficas na aplicação.
 
 ![Prévia do cenário](preview/cenario_exato_ampliado.png)
 
 > Prévia do cenário proveniente dos arquivos de arte; não é fotografia da partida na placa.
+
+## Definição do problema
+
+O PBL 3 integra o coprocessador das etapas anteriores a um jogo interativo executado no Linux do HPS. O Bee Defense transforma eventos de teclado e mouse em mudanças de estado, colisões e comandos gráficos, mantendo vida, energia, pontuação e progressão por ondas. A FPGA executa a ISA e compõe a saída VGA. Conforme orientação do professor comunicada pela equipe, os controles adotados são teclado e mouse.
+
 
 ## Funcionalidades
 
@@ -43,7 +60,7 @@ O projeto integra a arquitetura desenvolvida nos PBL01 e PBL02 à aplicação do
 | Botão direito, P ou ESC | Pausar |
 | A / D no tutorial | Navegar nas páginas |
 
-A STAR da v08 consome 90 unidades da barra de 100; o texto do tutorial ainda exibe 60 (pendência de documentação interna). O efeito Infinity Energy dispensa o custo enquanto ativo.
+A STAR consome 90 unidades da barra de 100, conforme o custo exibido no tutorial. O efeito Infinity Energy dispensa o custo enquanto ativo.
 
 ## Executar na DE1-SoC
 
@@ -57,7 +74,14 @@ sudo ./bee_defense
 
 Use EXIT para encerrar a aplicação. A compilação é destinada ao ARM da placa, não ao computador x86.
 
+## Relatório do PBL 3
+
+[Leia o relatório técnico e o manual do usuário](docs/README.md). O documento reúne a descrição técnica da v08, os resultados disponíveis e as limitações identificadas.
+
 ## Documentação e resultados
+
+O [manual do sistema e manual do usuário](docs/README.md) reúne definição do problema, requisitos, fundamentação, arquitetura, API, sequência de quadro, uso efetivo das unidades e análise dos resultados. O [relatório do PBL 2](docs/historico/pbl02/README.md) permanece como referência da etapa anterior.
+
 
 | Documento | Conteúdo |
 |---|---|

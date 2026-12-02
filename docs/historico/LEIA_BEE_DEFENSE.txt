@@ -1,0 +1,15 @@
+BEE DEFENSE — revisao de integracao
+
+Arquivos alterados: src/motor_sprites.v, src/rasterizador_poligonos.v e software/bee_defense.c. O mapa background_map.mif e os padroes sprites_p03_v01.mif nao foram modificados. O arquivo .sof nao acompanha esta revisao: gere um novo no Quartus e programe a placa.
+
+O rasterizador agora guarda UM triangulo e UM retangulo ao mesmo tempo. Uma nova figura do mesmo tipo substitui a anterior; cor 0 limpa aquela forma. O triangulo tem prioridade sobre o retangulo em caso de sobreposicao. Nao e uma lista arbitraria de poligonos. O C limpa as duas formas entre as telas.
+
+O software ja continha WASD/scroll por tiles, leitura do mouse e teclado pelo Linux, voo por troca de IDs, inimigos, energia e cinco coracoes. Os IDs agora apontam para os indices correspondentes do MIF de sprites. O clique mira no canto superior esquerdo do favo; o tiro nasce na abelha. Clique direito entra na pausa e outro clique direito retoma. A verificacao do comportamento na placa ainda e necessaria.
+
+O mapa continua 40x30 e o scroll e ciclico: ao chegar na borda o mapa se repete. O jogo suporta ate 4 tiros e 6 inimigos (3 verdes, 2 vespas e 1 vermelha) simultaneamente. O rasterizador e o motor de sprites nao foram simulados aqui. A transparência entre sprites sobrepostos ainda tem a limitacao da selecao pelo retangulo. Oriente a arte e teste o espelhamento na placa. Verifique se o padrao 29 e adequado para o tiro.
+
+Na DE1-SoC, na pasta software:
+ gcc -std=gnu99 -O2 -Wall bee_defense.c gpu_driver_arm.S -o bee_defense -lm -lrt
+ cat /proc/bus/input/devices
+ sudo ./bee_defense /dev/input/eventN /dev/input/eventM
+Substitua N pelo event do mouse e M pelo do teclado. Ctrl+C encerra pelo terminal SSH.

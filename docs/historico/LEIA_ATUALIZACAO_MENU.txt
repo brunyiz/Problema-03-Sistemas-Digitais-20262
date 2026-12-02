@@ -1,0 +1,54 @@
+BEE DEFENSE — REVISAO DE SPRITES, COMBATE E BACKGROUND
+
+Historico da revisao anterior. Para armas, tempos de disparo e IDs dos
+sprites do codigo atual, consulte LEIA_ARSENAL.txt.
+
+1. Extraia em uma pasta nova. Abra src/PBL_1-SD_grupo_4.qpf no Quartus.
+2. Faca Full Compilation e carregue na FPGA o novo .sof.
+3. Copie o conteudo de software para a DE1-SoC, compile e execute:
+   gcc -std=gnu99 -O2 -Wall bee_defense.c gpu_driver_arm.S -o bee_defense -lm -lrt
+   sudo ./bee_defense /dev/input/event0 /dev/input/event1
+   Confira o mouse e teclado em /proc/bus/input/devices se necessario.
+Os dois lados precisam estar atualizados; o novo jogo envia o opcode C.
+
+CONTROLES E TELAS
+- Favo 00.png: cursor no menu inicial e na pausa.
+- Mira 01.png: durante o jogo. O disparo mira no centro do anel.
+- Botao direito: pausa/retoma. PLAY retoma na pausa ou inicia no menu.
+- EXIT na pausa retorna ao menu; EXIT no menu encerra e volta ao terminal.
+- O clique de PLAY e consumido. Se o botao ainda estiver pressionado,
+  deve ser solto antes de a jogadora poder disparar de novo.
+
+VIDA E COMBATE
+- Cinco coracoes = 10 pontos de vida; um coracao inteiro vale 2.
+- PNG 13 cheio, 14 meio, 15 vazio. C escolhe o padrao de cada coracao.
+- Cada verde visivel conta 3 s de jogo e dispara o sprite 24: 1 de dano
+  ao acertar a jogadora. Cada vermelha conta 1 s e usa o 25: 2 de dano.
+  A contagem prossegue para os tiros seguintes enquanto o inimigo estiver
+  na tela; fica parada no menu/pausa. Colisoes de contato ainda tiram 1.
+- A FPGA tem 32 IDs. Reutilizamos 6..8 para tiros verdes e 9..10 para
+  vermelhos; 1..5 agora representam os cinco coracoes nos tres estados.
+  Se o grupo de slots de um tipo estiver ocupado, nao se cria outro tiro.
+- PNGs 00..25 vao para os respectivos indices da ROM; letras PLAY/EXIT
+  ficam nos indices 26..33 e so aparecem no modo menu.
+- Comando C (uma palavra): [31:28] opcode C, [27:23] ID do sprite,
+  [22:6] zero, [5:0] padrao 0..33. Ex.: C080000E = ID 1, padrao 14.
+  O Assembly usa a funcao gpu_send_word que ja existia; a FIFO nao mudou.
+
+CENARIO E VGA
+- Elementos do cenario foram distribuidos por toda a largura de 320x240,
+  mantendo a proporcao de cada figura e removendo o preenchimento lateral
+  largo. As bordas externas tem a mesma cor de grama para o wrap.
+- Scroll permanece ciclico em passos de 8 pixels. A camera de desenho e
+  atualizada durante o VBlank. Sprites, poligonos e sincronismo foram
+  alinhados com a latencia da ROM de fundo e da paleta.
+- Preview em preview/cenario_exato_ampliado.png; usa as cores do MIF.
+- O fundo inicial e os botoes PLAY/EXIT foram mantidos.
+
+VALIDACAO
+- Compilador C: sintaxe e avisos verificados.
+- GPU simulada no C: clique de transicao, tempos de disparo e colisao,
+  dano 1/2, padroes dos coracoes e fluxo de pausa/EXIT conferidos.
+- RTL: analise sintatica e checagem de conexoes, fora do Quartus.
+- MIF: enderecos completos, padroes e bordas; wrap verificado nos dois eixos.
+- Ainda falta Full Compilation, fitting, timing e teste VGA na placa.

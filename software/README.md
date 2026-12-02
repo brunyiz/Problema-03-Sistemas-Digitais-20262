@@ -51,7 +51,7 @@ flowchart TD
 | STAR | 6 por alvo | **90** |
 | STRONG | 4 | 16 |
 
-A STAR tem extensão máxima de 72 × 72 px lógicos e efeito visual de 0,45 s. O impacto avalia a interseção da hitbox 16 × 16 de cada inimigo com a união de dois triângulos; cada alvo recebe dano uma única vez por impacto. A geometria é compartilhada com o desenho e ajustada nas bordas. A v08 define `CUSTO_ESTRELA 90.0f` em `bee_config.h`; **o tutorial em `bee_menus.c` ainda contém `DMG 6 COST 60`**. Recomenda-se atualizar apenas esse texto para 90 antes da publicação definitiva. Nenhuma alteração foi aplicada automaticamente.
+A STAR tem extensão máxima de 72 × 72 px lógicos e efeito visual de 0,45 s. O impacto avalia a interseção da hitbox 16 × 16 de cada inimigo com a união de dois triângulos; cada alvo recebe dano uma única vez por impacto. A geometria é compartilhada com o desenho e ajustada nas bordas. A v08 define `CUSTO_ESTRELA 90.0f` em `bee_config.h`; O tutorial foi atualizado para exibir `DMG 6 COST 90`, acompanhando a regra atual.
 
 | Inimigo | HP | Velocidade base (px lógicos/s) | Pontos por eliminação |
 |---|---:|---:|---:|
@@ -205,7 +205,8 @@ O script `sh tests/rodar.sh` acompanha a v08, mas é histórico: nesta auditoria
 | Entradas simultâneas | Sem ensaio documentado específico |
 | Infinity Energy | Filmagem informada, não inspecionada |
 | Utilização CPU HPS | Não avaliada por decisão da equipe |
-| Acelerômetro e paleta programável | Fora do escopo adotado pela equipe; não afirmar dispensa formal sem registro |
+| Acelerômetro | Dispensado conforme orientação do professor comunicada pela equipe. Controles por teclado e mouse. |
+| Paleta programável | Implementação fixa RGB332. Cobertura do requisito de carregamento precisa ser explicitada. |
 | Rejeição/recuperação de comando inválido | Não comprovada fisicamente; ver hardware |
 
 Limitações adicionais: uma única representação de STAR simultânea (dois slots de triângulos); resolução de scroll em tiles; limite de 32 IDs. Os dados anteriores à v08 devem ser mantidos como histórico, não rotulados como medições novas. Recomendação: repetir FPS, latência e custo STAR com a v08 final, verificar entradas simultâneas e transições em vídeo.

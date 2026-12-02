@@ -1,5 +1,7 @@
 /* gpu_driver.h - prototipos das funcoes de gpu_driver_arm.S (Assembly ARM).
- * Todas devolvem 0 em sucesso e -1 em erro, com errno preenchido
+ * As funcoes de comando e inicializacao devolvem 0 em sucesso e -1 em erro.
+ * gpu_status devolve a palavra STATUS e gpu_close nao devolve valor.
+ * Nas falhas de comando, errno e preenchido
  * (EINVAL argumento invalido, ENODEV FPGA ausente, ETIMEDOUT, EPROTO). */
 #ifndef GPU_DRIVER_H
 #define GPU_DRIVER_H
@@ -14,6 +16,8 @@ int gpu_menu_mode(unsigned menu);             /* opcode A */
 int gpu_rectangle_slot(unsigned slot);        /* opcode B */
 int gpu_send_vsync(void);
 int gpu_send_scroll(unsigned direcao, unsigned quantidade);
+/* Coordenadas de tile: x 0..39, y 0..29; cor RGB332 0..255. */
+int gpu_send_tile(unsigned x, unsigned y, unsigned cor);
 int gpu_send_sprite(unsigned id, unsigned x, unsigned y, unsigned visivel,
                     unsigned espelho, unsigned transparente);
 int gpu_send_triangle(unsigned x1, unsigned y1, unsigned x2, unsigned y2,
