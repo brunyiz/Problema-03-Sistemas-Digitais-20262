@@ -10,7 +10,7 @@ https://github.com/user-attachments/assets/94093d4d-33eb-4b25-8ef2-79472b618312
 
 ## 03 — Modo Nightmare
 
-COLE A URL DO VÍDEO AQUI
+https://github.com/user-attachments/assets/8d5dd6fa-67b2-41cf-85bc-d26515e1ad19
 
 ## 04 — How to Play
 
