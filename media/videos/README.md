@@ -14,8 +14,8 @@ COLE A URL DO VÍDEO AQUI
 
 ## 04 — How to Play
 
-COLE A URL DO VÍDEO AQUI
+https://github.com/user-attachments/assets/0c779b07-998d-413a-96ad-4bbd449e2aca
 
 ## 05 — Correção do Tiro Star
 
-COLE A URL DO VÍDEO AQUI
+https://github.com/user-attachments/assets/7de86bf6-b291-45f7-9cd3-94e4f2f6a029
