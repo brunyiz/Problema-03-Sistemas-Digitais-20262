@@ -43,14 +43,14 @@ O trabalho integra três responsabilidades. A aplicação C mantém as regras e 
 
 - [Manual do sistema](#1-manual-do-sistema)
   - [Definição do problema](#11-definição-do-problema)
-  - [Requisitos e rastreabilidade](#12-requisitos-e-rastreabilidade)
+  - [Escopo e dinâmica do jogo](#12-escopo-e-dinâmica-do-jogo)
   - [Arquitetura e fluxo de dados](#13-arquitetura-e-fluxo-de-dados)
   - [Fundamentação das decisões](#131-fundamentação-das-decisões)
   - [Aplicação e uso efetivo dos módulos](#14-aplicação-e-uso-efetivo-dos-módulos)
   - [Hardware e recursos gráficos](#15-hardware-e-recursos-gráficos)
-  - [Plano de testes](#16-plano-de-testes)
+  - [Testes e validação](#16-testes-e-validação)
   - [Resultados e análise](#17-resultados-e-análise)
-  - [Limitações e funcionalidades pendentes](#18-limitações-e-funcionalidades-pendentes-de-confirmação)
+  - [Limitações da entrega](#18-limitações-da-entrega)
   - [Melhorias possíveis](#19-melhorias-possíveis)
 - [Manual do usuário](#2-manual-do-usuário)
 - [Referências e evidências](#3-referências-e-evidências)
@@ -77,46 +77,84 @@ A jogadora movimenta uma abelha por uma arena, mira e dispara contra inimigos di
 
 O sistema herda a ISA e as unidades gráficas do Problema 2. Sua integração exige atenção à compatibilidade das instruções, ao limite de 32 identificadores de sprites, ao sincronismo entre o HPS e a FPGA e ao tempo de processamento das entradas e dos comandos. A versão v08 utiliza também extensões documentadas na ISA do pacote. Os opcodes 1–6 mantêm os formatos básicos da etapa anterior. A v08 acrescenta comandos e campos para padrões e slots, e atualiza a posição de sprite diretamente após limitar as coordenadas. A regressão completa com a versão entregue no PBL 2 permanece sem resultado registrado.
 
-### 1.2 Requisitos e rastreabilidade
+### 1.2 Escopo e dinâmica do jogo
 
-#### Requisitos funcionais
+O Problema 3 solicita a integração entre aplicação C, driver Assembly ARM e coprocessador gráfico na DE1-SoC, com entrada por teclado e mouse, partida com pontuação, progressão, pausa, reinício e fim de jogo. Também estabelece pelo menos 30 atualizações da lógica por segundo e resposta às entradas em até 100 ms. No Bee Defense, essas funções são distribuídas entre os módulos da aplicação descritos a seguir. O acelerômetro foi dispensado conforme a orientação do professor comunicada à equipe.
 
-| Identificação | Comportamento do Bee Defense | Verificação |
-|---|---|---|
-| RF01 | Inicializar a GPU e abrir os dispositivos de entrada antes de apresentar o menu | Executar a aplicação após programar a FPGA e observar inicialização e menu. |
-| RF02 | Permitir selecionar dificuldade e consultar o tutorial | Percorrer LIGHT, NORMAL, NIGHTMARE e as páginas de instruções. |
-| RF03 | Interpretar WASD como deslocamento na arena e mouse como mira e disparo | Observar câmera, alvo e projétil durante uma partida. |
-| RF04 | Manter vida, energia, arma, pontuação e progressão por cinco ondas | Comparar alterações do HUD com os eventos de combate. |
-| RF05 | Aplicar dano individual e dano em agrupamentos pela arma STAR | Registrar vida dos alvos antes e depois do impacto e conferir pontos de eliminação. |
-| RF06 | Suspender a partida, retomar, reiniciar e voltar ao menu | Conferir transições e estado das entidades e temporizadores. |
-| RF07 | Exibir vitória ou derrota e a pontuação ao encerrar uma partida | Completar os dois caminhos de encerramento. |
-| RF08 | Comandar a cena pela API do driver e pela ISA executada na FPGA | Rastrear chamadas e palavras transmitidas no monitor de comunicação. |
-| RF09 | Consultar disponibilidade, aceitação, conclusão e erro de comandos | Observar READY, ACK, BUSY, DONE e ERRO e executar ensaio de comando inválido. |
+#### Menu, tutorial e início da partida
 
-#### Requisitos não funcionais
+O programa inicia o acesso à GPU e aos dispositivos de entrada e apresenta o menu principal. PLAY conduz à seleção de dificuldade, HOW TO PLAY abre o tutorial e EXIT encerra a execução. O tutorial apresenta os controles e os recursos da partida em páginas navegadas por A e D. Os botões são descritos por uma estrutura com limites, texto, cor normal e cor de destaque. A posição do cursor define qual botão recebe destaque, e o clique seleciona sua ação.
 
-| Identificação | Critério | Método de avaliação |
-|---|---|---|
-| RNF01 | Aplicação em C no Linux do ARM da DE1-SoC e driver de acesso em Assembly ARM | Compilação e execução no HPS e inspeção das funções MMIO. |
-| RNF02 | Pelo menos 30 atualizações da lógica por segundo | Contagem de atualizações dividida pelo tempo monotônico real em partida. |
-| RNF03 | Resposta a entradas em até 100 ms | Timestamps de entrada, processamento, envio e conclusão, com alcance da medição explicitado. |
-| RNF04 | Geração contínua de VGA durante comandos e transições | Ensaio prolongado e observação de sincronismo e artefatos. |
-| RNF05 | Preservar compatibilidade com a ISA entregue no PBL 2 | Vetores de regressão e identificação das extensões usadas na v08. |
-| RNF06 | Permitir reprodução e manutenção por outra equipe | Fontes, MIFs, projeto Quartus, API, scripts e instruções associados à mesma revisão. |
+Ao iniciar uma partida, a função de preparação centraliza a câmera, chama `jogo_reiniciar`, limpa os elementos da tela anterior e monta o HUD. O estado começa com cinco corações completos, energia 100, pontuação zero e primeira onda. O clique de PLAY é consumido, e a aplicação aguarda a liberação do botão antes de aceitar um novo disparo.
 
-#### Atendimento e evidências
+#### Movimento e câmera
 
-| Requisito | Solução ou evidência disponível | Situação |
-|---|---|---|
-| Executar aplicação C no Linux do HPS e gerar vídeo VGA na FPGA | Aplicação modular em `software/`, driver ARM e projeto Quartus em `src/` | Fontes ARM e projeto Quartus disponíveis. Ensaio completo da revisão final sem registro contínuo. |
-| Ler teclado e mouse | `bee_input.c` utiliza eventos evdev | Leitura evdev implementada. Ensaio físico de entradas simultâneas sem resultado registrado. |
-| Apresentar menu, partida, pausa, reinício e fim | `bee_defense.c`, `bee_menus.c` e `bee_partida.c` | Fluxos implementados em funções de tela e no laço da aplicação. Registro contínuo da revisão final indisponível. |
-| Pontuar e eliminar agrupamentos | `bee_jogo.c` calcula dano e pontos. A arma STAR atinge múltiplos alvos | Impactos em grupo registrados nas imagens de combate, com vida e pontuação por alvo. |
-| Desenhar por comandos do coprocessador | Aplicação chama a camada gráfica e o driver Assembly | Chamadas gráficas chegam ao Assembly através da camada gráfica e do monitor. TILE e PATTERN ainda são codificados em C. |
-| Carregar paleta, tiles e padrões pela API | Recursos gráficos também são inicializados por arquivos MIF, conforme documentação de hardware | Imagens e cor são inicializadas por MIF ou lógica RGB332. A API altera tiles e atributos e seleciona padrões existentes. Carga dinâmica de paleta e padrões não implementada. |
-| Atualizar a lógica pelo menos 30 vezes/s | Coletas anteriores à ampliação da STAR, documentadas na seção 1.7 | Todas as janelas documentadas superaram 30/s na versão medida. Coleta da revisão final indisponível. |
-| Responder às entradas em até 100 ms | Registros parciais da entrada até DONE | Meta não demonstrada para teclado. Medição não alcança a aparição do pixel. |
-| Demonstrar em hardware e documentar desempenho | Arquivos e capturas no pacote | Capturas e relatórios disponíveis. CPU, taxa física VGA e execução contínua final sem medição consolidada. |
+A abelha permanece no centro lógico da tela, em (160,120). WASD modifica a posição da câmera na arena virtual e desloca o cenário e as entidades em relação à jogadora. A janela visível tem 320 × 240 pixels lógicos, ampliados para 640 × 480 na VGA, e a arena virtual tem 960 × 720. O fundo usa repetição de textura, enquanto o software limita o deslocamento ao espaço da arena.
+
+O movimento ocorre em passos de tile de oito pixels, com cadência de três quadros. Na diagonal, acumuladores e o fator 1/√2 compensam os dois eixos. A função `jogo_planejar_scroll` calcula o passo, e `hw_camera_mover` o traduz em comandos SCROLL. A aplicação mantém o deslocamento acumulado e envia seu inverso ao retornar ao menu ou reiniciar, restaurando a câmera e as cercas da arena.
+
+O mouse controla uma mira independente. O disparo parte do centro da abelha e segue a direção normalizada até o centro do anel da mira. A imagem da abelha alterna padrões para animar as asas e utiliza espelhamento horizontal conforme a direção. Ao receber dano, sua visibilidade é alternada por um intervalo curto para produzir o efeito de piscar.
+
+#### Armas e energia
+
+As teclas 1 a 4 selecionam a arma. O perfil de cada disparo guarda o padrão de imagem, o dano e o custo de energia. O projétil registra a arma no momento em que é criado, preservando seu efeito quando a jogadora troca de arma durante o voo.
+
+| Tecla | Arma | Dano interno | Energia por disparo | Acionamento |
+|---|---|---:|---:|---|
+| 1 | NORMAL | 2 | 8 | Um disparo por clique |
+| 2 | RAPID | 1 | 4 | Disparos enquanto o botão permanece pressionado, com intervalo de 0,12 s |
+| 3 | STAR | 6 por alvo | 90 | Um disparo por clique, com impacto em área |
+| 4 | STRONG | 4 | 16 | Um disparo por clique |
+
+O dano é contabilizado em unidades inteiras compatíveis com `vida_meios`. Cada coração da jogadora representa duas dessas unidades. Os projéteis da jogadora se deslocam a 240 pixels lógicos/s e são desativados ao sair da tela ou ultrapassar o alcance de 215 pixels a partir da abelha. Um disparo só é criado quando existe slot livre e energia suficiente. O custo é descontado após a obtenção do slot. A energia regenera 22 unidades/s, com atraso de 0,7 s após o último disparo que consumiu energia.
+
+#### Inimigos, ondas e dificuldades
+
+Há três tipos de inimigos. Sua vida inicial é calculada como duas vezes o valor da tabela `TIPO_VIDA`, mantendo a mesma unidade utilizada para o dano dos tiros. As velocidades abaixo são os valores-base da configuração, sujeitos à progressão e ao modo da partida.
+
+| Inimigo | Vida interna inicial | Velocidade-base em pixels lógicos/s | Pontos por eliminação |
+|---|---:|---:|---:|
+| Abelha verde | 2 | 30 | 1 |
+| Vespa | 6 | 72 | 5 |
+| Abelha vermelha | 12 | 54 | 10 |
+
+Abelhas verdes e vermelhas produzem projéteis quando estão nas condições de disparo. A vespa se aproxima para contato e não dispara. O tiro verde tem velocidade 110 pixels/s e duração máxima de três segundos. O vermelho tem velocidade 150 pixels/s, acompanha a jogadora por dois segundos e depois conserva a direção, com duração máxima de quatro segundos. Quando os slots reservados a um tipo de projétil estão ocupados, a tentativa de disparo é descartada.
+
+O modo NORMAL utiliza a seguinte sequência de ondas. Os valores indicam o total produzido ao longo da onda, respeitando os slots disponíveis durante a partida.
+
+| Onda | Verdes | Vespas | Vermelhas |
+|---|---:|---:|---:|
+| 1 | 6 | 0 | 0 |
+| 2 | 8 | 2 | 0 |
+| 3 | 8 | 4 | 1 |
+| 4 | 10 | 6 | 2 |
+| 5 | 12 | 8 | 3 |
+
+LIGHT reduz a quantidade de cada tipo para `(quantidade + 2) / 3`, com divisão inteira, e permite um inimigo vivo por vez. NORMAL reserva seis slots de inimigos, dez de projéteis inimigos e cinco de projéteis da jogadora. NIGHTMARE reserva 16 slots de inimigos, dois de projéteis inimigos e três de projéteis da jogadora. Os 11 IDs restantes atendem cursor, corações, energia, abelha e placar.
+
+Em NIGHTMARE, o total de cada tipo é três vezes o valor da onda NORMAL acrescido de oito verdes, cinco vespas ou três vermelhas. A primeira onda contém, portanto, 26 verdes, cinco vespas e três vermelhas ao longo da onda. O modo aumenta a velocidade em 35%, reduz o intervalo de disparo inimigo pelo fator 0,65 e utiliza levas com intervalo de dois segundos após o banner. A geração procura posições de entrada e preenche os slots livres conforme a cota restante.
+
+Cada onda começa com o banner WAVE durante 2,4 s. A progressão considera os inimigos ainda não gerados e os que continuam ativos. Ao terminar uma onda, a partida passa pelo intervalo configurado antes da seguinte. A quinta onda encerra o jogo quando todas as cotas foram consumidas, os inimigos ativos foram eliminados e o efeito visual da estrela terminou.
+
+#### Impacto em agrupamentos e pontuação
+
+A STAR produz uma área formada por dois triângulos. A função `jogo_estrela_vertices` fornece a geometria utilizada tanto no cálculo de colisão quanto nos comandos enviados ao rasterizador. A extensão máxima é de 72 × 72 pixels lógicos e a representação visual dura 0,45 s. A colisão compara a hitbox 16 × 16 de cada inimigo com a união dos triângulos e aplica dano uma vez por alvo em cada impacto.
+
+A eliminação incrementa os abates e soma os pontos do tipo correspondente. Cada evento que reduz a vida da jogadora desconta um ponto, com piso zero, independentemente da quantidade de vida perdida naquele evento. Os registros do monitor guardam vida anterior, vida posterior, dano efetivo e pontos de cada alvo. O HUD apresenta três dígitos de pontuação, e a tela final usa o valor recebido do estado da partida.
+
+#### Coletáveis
+
+Uma eliminação por tiro pode gerar Health Boost ou Infinity Energy no slot liberado pelo inimigo. Há no máximo dois coletáveis simultâneos. Cada item permanece por dez segundos e pisca nos três segundos finais. As chances configuradas de Health são 8%, 12% e 18% para verde, vespa e vermelha. As de Energy são 4%, 8% e 12%, respectivamente.
+
+Health recupera duas unidades de vida, limitado à vida máxima. Infinity Energy permite disparos sem desconto de energia durante cinco segundos, com barra azul e sinalização intermitente no segundo final. Uma nova coleta desse efeito renova o temporizador. Os temporizadores dos itens e dos efeitos pertencem ao estado da partida e deixam de avançar enquanto a aplicação permanece no menu de pausa.
+
+#### Pausa, reinício e fim
+
+O botão direito, P ou ESC abrem a pausa. RESUME reconstrói a apresentação e retorna ao mesmo estado da partida. RESTART centraliza a câmera e reinicializa a estrutura `Jogo`, restaurando vida, energia, onda e pontuação. RETURN TO MENU abandona a partida e devolve o controle ao laço principal.
+
+A derrota ocorre quando `vida_meios` chega a zero. A vitória depende da conclusão da quinta onda e da ausência de inimigos e efeito de estrela ativos. A tela final desenha VICTORY! ou GAME OVER, apresenta SCORE e oferece BACK para retornar ao menu. A geração VGA continua durante menus, pausa e partida.
+
+As regras estão em [bee_jogo.c](software/bee_jogo.c), os valores em [bee_config.h](software/bee_config.h), as transições em [bee_partida.c](software/bee_partida.c) e as telas em [bee_menus.c](software/bee_menus.c).
 
 ### 1.3 Arquitetura e fluxo de dados
 
@@ -234,6 +272,34 @@ O fluxo de estados compreende menu, seleção de dificuldade, tutorial, partida,
 
 ### 1.5 Hardware e recursos gráficos
 
+#### Background e edição de tiles
+
+O motor de background recebe a coordenada lógica de leitura produzida pela temporização VGA. A coordenada identifica o tile 8 × 8 e o deslocamento do pixel dentro dele. O scroll soma a posição da câmera ao índice de tile e aplica retorno circular nos limites de 40 colunas e 30 linhas. A ROM de fundo armazena duas cenas de 320 × 240, selecionadas pelo modo da tela.
+
+Uma instrução TILE escreve uma cor sólida na RAM do mapa e marca a posição correspondente no vetor `tile_editado`. Na leitura de vídeo, essa marca escolhe entre a imagem original e a cor editada do tile. Os sinais de seleção acompanham a latência registrada da memória. Na aplicação, as telas de pausa utilizam esse mecanismo para modificar o fundo e restaurá-lo ao sair. A tabela `TILE_ORIGINAL` identifica tiles uniformes cuja cor pode ser restaurada por comando.
+
+#### Sprites e texto
+
+O motor mantém atributos de posição, visibilidade, espelhamento, transparência e padrão de imagem. A instrução SPRITE atualiza posição e atributos, enquanto SPRITE_PATTERN altera o padrão associado ao ID. A ROM utilizada pelo projeto é `sprite_patterns_v05.mif`, com 64 padrões de 16 × 16 pixels. O campo de ID tem cinco bits e permite controlar 32 instâncias.
+
+Para cada pixel, o motor procura um sprite que cubra a coordenada atual. O menor ID tem prioridade. O espelhamento transforma a coordenada de leitura dentro do padrão. Quando a transparência está ativa, a cor zero permite revelar a camada inferior do compositor. A seleção inicial considera a área do sprite, portanto um pixel transparente do sprite prioritário não leva a uma nova busca entre os demais sprites.
+
+O módulo `bee_texto.c` utiliza padrões de letras e números da mesma ROM. Os textos de menu, os dígitos do placar e as mensagens finais consomem IDs de sprites. A distribuição de IDs muda conforme a tela. No banner entre ondas, a apresentação utiliza IDs disponíveis de inimigos e projéteis para desenhar as mensagens.
+
+#### Polígonos e limites da arena
+
+O rasterizador mantém dois retângulos e dois triângulos. Um retângulo é definido por dois pontos opostos, com limites mínimo e máximo em cada eixo. O teste de inclusão utiliza comparações com esses limites. Cada triângulo mantém três vértices e cor, e a inclusão do pixel utiliza os sinais de três funções de borda. A última palavra do comando de triângulo seleciona o slot e a margem de coordenadas.
+
+Os slots conservam a figura até nova escrita. Cor zero desativa a figura correspondente. Os triângulos têm prioridade sobre os retângulos. Os botões e a barra de energia usam essas primitivas, e a STAR utiliza os dois triângulos simultaneamente. O módulo também acompanha os comandos de scroll para posicionar a cerca amarela da arena. Esse deslocamento é acumulado com sinal e amostrado na referência de VBlank, mantendo os limites da arena relacionados à câmera.
+
+#### Composição e saída VGA
+
+O compositor escolhe a camada do pixel na ordem sprite, polígono e background. A validade do sprite e a cor do polígono determinam se a camada inferior aparece. O bloco `ram_paleta` expande diretamente os componentes RGB332 para os canais de saída RGB888. A representação de cor é fixa nessa revisão.
+
+O controlador VGA mantém contadores horizontal e vertical e produz sincronismo e área visível. São 800 posições por linha e 525 linhas por quadro, com clock de pixel de 25 MHz. A área ativa ocupa 640 × 480. A aplicação utiliza as coordenadas lógicas reduzidas por dois, e a composição acompanha as latências das leituras de memória antes da saída de cor.
+
+Os circuitos estão descritos em [motor_background.v](src/motor_background.v), [motor_sprites.v](src/motor_sprites.v), [rasterizador_poligonos.v](src/rasterizador_poligonos.v), [compositor.v](src/compositor.v) e [controlador_vga.v](src/controlador_vga.v).
+
 #### Unidade de controle e datapath
 
 A UC da revisão v08 declara os estados IDLE, SPR_X, SPR_Y, SPR_COMMIT, WAIT_QUADRO e WAIT_SPR_QUADRO. Em SPRITE, o datapath seleciona X e o limite 304 para uma subtração na ULA. No ciclo do eixo Y, seleciona Y e 224. A flag de empréstimo determina se o operando está abaixo do limite, e o multiplexador fornece a coordenada limitada. SPR_COMMIT grava posição e atributos no motor. Assim, a mesma ULA participa do caminho de execução das instruções de sprite usadas na partida.
@@ -270,20 +336,20 @@ O projeto utiliza a placa DE1-SoC e uma FPGA Cyclone V, com vídeo configurado p
 
 A busca de comandos é passiva. O HPS fornece palavras pela interface MMIO, uma FIFO de oito palavras as encaminha ao registrador de instrução e a unidade de controle dirige o datapath e os motores gráficos. O controlador de quadro acompanha VBlank. O projeto e os relatórios fornecidos identificam o dispositivo Cyclone V 5CSEMA5F31C6 e a compilação Quartus de novembro. A revisão física da placa permanece sem registro nas evidências.
 
-### 1.6 Plano de testes
+### 1.6 Testes e validação
 
 A validação combina testbenches RTL, testes C com driver simulado e registros da execução na placa. Os scripts compilam os cenários e encerram com falha quando uma asserção não é satisfeita. O roteiro abaixo relaciona procedimentos, comportamento esperado e evidência disponível.
 
-| Cenário | Procedimento | Resultado esperado | Resultado observado |
-|---|---|---|---|
-| Inicialização | Programar a FPGA, iniciar Linux e executar o jogo | Menu aparece na VGA e dispositivos respondem | Pendente de registro na versão final |
-| Partida e agrupamento | Atingir grupo conhecido com STAR | Dano aplicado uma vez por alvo e pontos correspondentes às eliminações | Pacote relata testes físicos de versão anterior. Repetir na configuração final. |
-| Pausa e reinício | Pausar com objetos ativos, retomar e reiniciar | Tempos congelam na pausa. Reinício restaura estado inicial. | Pendente de registro contínuo |
-| Entradas simultâneas | Manter WASD, mover mouse e disparar | Deslocamento, mira e disparo respondem durante a mesma partida | Pendente de ensaio específico |
-| Comando inválido | Enviar comando inválido em ambiente controlado e consultar status | Erro detectado e comportamento de recuperação documentado | Pendente de registro integrado |
-| Desempenho | Registrar timestamps e carga nos três modos | Taxa da lógica ≥ 30/s e resposta ≤ 100 ms | Ver resultados parciais a seguir |
+| Validação | Funcionamento | Evidência disponível |
+|---|---|---|
+| Aplicação com driver simulado | As funções do driver são substituídas por modelos que registram padrões, posições, cores, scroll e palavras da ISA. Asserções verificam entradas, agrupamentos, limites da câmera, orçamento de IDs e telas. | Fontes em `software/tests/teste_aplicacao.c`. Execução da revisão atual sem resultado registrado. |
+| Monitor | Um modelo de ACK e DONE verifica a transmissão normal e serial, palavras de polígonos, erros e arquivo CSV. | Fonte em `software/tests/teste_monitor.c`. Execução da revisão atual sem resultado registrado. |
+| Execução RTL | Comandos entram pela FIFO e passam por UC, banco, ULA, sprites e rasterizador. O testbench compara saídas e encerra com falha em divergência ou timeout. | `testes/tb_execucao.sv`. O modelo da ROM de sprites limita a cobertura das imagens reais. |
+| Controle de quadro | VGA com dimensões reduzidas alimenta a unidade de quadro, verificando VBlank, contagem contínua e conclusão por pulso. | `testes/tb_quadro.sv`. Essa simulação verifica o protocolo. |
+| Partida na placa | O monitor registra FPS, comunicação, dano por impacto, vida e coletáveis durante a execução. | CSVs, gráficos e capturas em `docs/resultados/software/`. |
+| Síntese e temporização | Quartus sintetiza e ajusta o projeto e produz relatórios por clock e modelo temporal. | Relatórios e SOF em `src/output_files/`, da compilação fornecida. |
 
-O script `software/tests/rodar.sh` compila os testes da aplicação e do monitor com avisos tratados como erro. O teste de modos utiliza 16 slots de inimigos, dois projéteis inimigos e três projéteis da jogadora em NIGHTMARE, além dos 11 IDs iniciais do HUD e da jogadora. A primeira onda contém 26 verdes, cinco vespas e três vermelhas ao longo da onda. As expectativas foram atualizadas para esses valores. A execução da suíte atualizada permanece sem resultado, pois o ambiente desta revisão é Windows e os testes incluem interfaces Linux evdev. Os testbenches em `testes/` exercitam execução e controle de quadro, com asserções e timeout. Sua aprovação nesta revisão também permanece sem execução registrada.
+O script `software/tests/rodar.sh` compila os testes da aplicação e do monitor com avisos tratados como erro. O teste de modos utiliza 16 slots de inimigos, dois projéteis inimigos e três projéteis da jogadora em NIGHTMARE, além dos 11 IDs iniciais do HUD e da jogadora. A primeira onda contém 26 verdes, cinco vespas e três vermelhas ao longo da onda. As expectativas foram atualizadas para esses valores. Os testes C utilizam interfaces Linux evdev. O repositório ainda não contém log de execução da suíte atualizada. Os testbenches em `testes/` exercitam execução e controle de quadro, com asserções e timeout. Os logs de execução desses testbenches na revisão atual permanecem indisponíveis.
 
 ### Condições de instrumentação
 
@@ -311,7 +377,7 @@ Figura 3 — Registro de um teste da STAR com múltiplos alvos, conforme documen
 
 Os relatórios Quartus e o bitstream fornecidos acompanham a compilação de 26/11/2026. Os recursos, modelos temporais e caminhos sem restrições estão descritos na seção de hardware e nos relatórios originais. O uso de CPU do HPS e a taxa física VGA permanecem sem medição fornecida.
 
-### 1.8 Limitações e funcionalidades pendentes de confirmação
+### 1.8 Limitações da entrega
 
 - A v08 utiliza extensões da ISA e atualização direta de posição de sprite. A regressão completa da versão entregue no PBL 2 permanece sem resultado registrado.
 - Paleta RGB332 fixa e padrões inicializados por MIF. O carregamento dinâmico desses recursos pela API não está implementado.
@@ -379,5 +445,4 @@ O modo `BEE_DIAG=1` também contém instrumentação de taxa da lógica, CPU do 
 - Orientações para preparação do relatório, fornecidas pelo professor.
 - Repositório do PBL 2: https://github.com/brunyiz/Co-processador-Grafico-em-FPGA-Problema-02
 - Pacote Bee_Defense_repositorio_v08.zip, especialmente `README.md`, `software/README.md`, `src/README.md`, `docs/isa/ISA.md` e `docs/resultados/`.
-- Avaliação do Grupo A no Problema 2, fornecida pela equipe.
 - PINEDA, J. A Parallel Algorithm for Polygon Rasterization. SIGGRAPH, 1988. Referência para as funções de borda utilizadas na fundamentação da rasterização.
