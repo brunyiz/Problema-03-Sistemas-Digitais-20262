@@ -186,7 +186,7 @@ A v08 contém o relatório completo, permitindo extrair os valores que não esta
 | CLOCK_50 | 50 MHz | 62,55 MHz | +4,013 ns | +0,270 ns | +12,306 ns | +0,563 ns |
 | clock_vga | 25 MHz | 45,91 MHz | +7,131 ns | +0,375 ns | +31,208 ns | +4,680 ns |
 
-TNS zero para esses clocks no modelo indicado. Fmax caracteriza caminhos síncronos do mesmo clock, não garante temporização de todo o sistema. Os valores são do relatório de novembro, não de uma síntese refeita nesta auditoria.
+TNS zero para esses clocks no modelo indicado. Fmax caracteriza caminhos síncronos do mesmo clock, não garante temporização de todo o sistema. Os valores correspondem à compilação de novembro incluída no repositório.
 
 | Caminhos sem restrições (Setup/Hold) | Quantidade |
 |---|---:|
@@ -196,7 +196,7 @@ TNS zero para esses clocks no modelo indicado. Fmax caracteriza caminhos síncro
 | Portas de saída sem restrição | 65 |
 | Caminhos de saída sem restrição | 200 |
 
-O relatório aponta clocks HPS_USB_CLKOUT, HPS_I2C1_SCLK e HPS_I2C2_SCLK sem atribuição; existem avisos de filtros SDC ignorados. Também há seções de DDR com slacks negativos antes da remoção de pessimismo de clock (essas seções não devem ser interpretadas isoladamente como falha final). **Não declarar fechamento temporal integral** sem revisar restrições e resultado DDR final; a captura do Timing Analyzer sinalizava pendência. Os clocks principais da GPU têm margem positiva nas medições citadas.
+O relatório aponta clocks HPS_USB_CLKOUT, HPS_I2C1_SCLK e HPS_I2C2_SCLK sem atribuição; existem avisos de filtros SDC ignorados. Também há seções de DDR com slacks negativos antes da remoção de pessimismo de clock (essas seções não devem ser interpretadas isoladamente como falha final). O fechamento temporal integral permanece sem comprovação consolidada devido aos caminhos sem restrição e à necessidade de relacionar os resultados DDR aos modelos finais. Os clocks principais da GPU têm margem positiva nas medições citadas.
 
 [STA summary](output_files/PBL_1-SD_grupo_4.sta.summary) · [STA completo](output_files/PBL_1-SD_grupo_4.sta.rpt).
 
@@ -206,7 +206,7 @@ O relatório aponta clocks HPS_USB_CLKOUT, HPS_I2C1_SCLK e HPS_I2C2_SCLK sem atr
 2. Confirme dispositivo e entidade de topo; compile via Processing → Start Compilation se for necessário gerar outro SOF. Bancos intermediários `db` e `incremental_db` não estão versionados.
 3. Com a DE1-SoC e Linux configurados, utilize Quartus Programmer/USB-Blaster, selecione o SOF fornecido, habilite Program/Configure e execute a programação. Conecte teclado/mouse USB e VGA. Use o procedimento de bancada definido pela equipe.
 4. Compile e execute a aplicação ARM conforme [Software](../software/README.md). Se necessário, reset da GPU pelo KEY0 com o jogo encerrado; não inicie instâncias concorrentes.
-5. Execute a suíte HDL em ambiente com Icarus Verilog: na raiz, `sh testes/rodar.sh`. Os testbenches `tb_execucao.sv` e `tb_quadro.sv` exercitam blocos de execução e quadro. O script acompanha a versão; não foi reexecutado com sucesso nesta auditoria porque `iverilog` não está instalado.
+5. Execute a suíte HDL em ambiente com Icarus Verilog: na raiz, `sh testes/rodar.sh`. Os testbenches `tb_execucao.sv` e `tb_quadro.sv` exercitam blocos de execução e quadro. A execução dos testbenches nesta revisão permanece sem resultado registrado, pois o ambiente de revisão não dispõe de Icarus Verilog.
 
 | Validação | Estado |
 |---|---|
@@ -219,4 +219,4 @@ O relatório aponta clocks HPS_USB_CLKOUT, HPS_I2C1_SCLK e HPS_I2C2_SCLK sem atr
 | Frequência VGA física | Não medida |
 | Consumo de CPU HPS | Não avaliado |
 
-Nenhum arquivo HDL, MIF, driver ou configuração foi modificado na organização deste repositório. As evidências são históricas e a comparação de hardware entre PBLs é qualitativa quando não há relatórios equivalentes.
+Os arquivos HDL, MIF e Assembly desta revisão correspondem ao hardware fornecido na v08. As alterações recentes abrangem documentação, diagnóstico C e expectativas dos testes. As evidências físicas preservam as versões de coleta. A comparação de hardware entre PBLs é qualitativa, pois faltam relatórios equivalentes da etapa anterior.

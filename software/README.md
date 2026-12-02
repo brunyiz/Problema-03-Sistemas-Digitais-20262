@@ -111,6 +111,10 @@ sudo env BEE_MONITOR_VIEW=combate ./bee_defense
 sudo env BEE_MONITOR_VIEW=powerups ./bee_defense
 ```
 
+### Condições de instrumentação
+
+O monitor admite os modos normal, serial e stream, além de off. Em modo serial, a conclusão de comandos inclui espera por DONE e altera a cadência de envio. Os registros de comunicação incluem o campo isolado para identificar medições iniciadas com a GPU ociosa. Uma medição de chamada até ACK inclui o custo do software e das leituras MMIO. DONE é a conclusão observada pelo ARM. Essas medições não determinam o instante físico em que o pixel apareceu na VGA. O campo hz_vga dos CSVs permanece vazio no hardware atual, preservando o formato de arquivo.
+
 ## 4. Metodologia dos experimentos físicos
 
 Evidências da equipe reunidas em [resultados/software](../docs/resultados/software/). Os dados de FPS e latência foram coletados antes da ampliação da STAR; a validação da STAR ampliada ocorreu depois, com custo de 60. A v08 aumenta o custo para 90; ainda não há uma nova coleta identificada especificamente com essa configuração. Resultados recentes em pausa não substituem um ensaio completo em partida.
@@ -186,7 +190,7 @@ No A, quatro verdes 2→0, uma vermelha 12→6. No B, quatro vespas 6→0, três
 | 1 | 42 | 5/5 | 2/2 | 4/2 | 1/0 | 0/0 | 0/0 |
 | 2 | 66 | 8/4 | 6/6 | 2/4 | 2/1 | 4/0 | 0/1 |
 
-Na segunda coleta: verde 45 sorteios (H3/E3), vespa 15 (H3/E2), vermelha 6 (H2/E1). 14 sorteados = 10 gerados + 4 bloqueados; 10 gerados = 6 coletados + 3 expirados + 1 restante. HP 2→4 e HP 5→7 registrados. No último, o efeito restante 0,7 s foi preservado pela coleta de vida. As amostras não validam estatisticamente as probabilidades. A equipe informou filmagens do Infinity Energy ativo; vídeos não anexados a este pacote, portanto duração completa, ausência de custo, pausa e fim devem ser demonstrados pelos vídeos disponíveis.
+Na segunda coleta, os verdes tiveram 45 sorteios (H3/E3), as vespas 15 (H3/E2) e as vermelhas seis (H2/E1). Os 14 itens sorteados correspondem a dez gerados e quatro bloqueados. Dos dez gerados, seis foram coletados, três expiraram e um permaneceu ativo. Foram registrados HP 2→4 e HP 5→7. No último caso, o efeito restante de 0,7 s foi preservado pela coleta de vida. As amostras descrevem esses cenários, com tamanho insuficiente para validar estatisticamente as probabilidades. O código mantém o temporizador de Infinity Energy e o uso de disparos sem custo durante sua atividade. O pacote contém capturas e CSVs, sem filmagem contínua desse efeito.
 
 ![Power-ups, 66 sorteios](../docs/resultados/software/08_powerups_66_sorteios.png)
 
@@ -194,7 +198,7 @@ Na segunda coleta: verde 45 sorteios (H3/E3), vespa 15 (H3/E2), vermelha 6 (H2/E
 
 ## 5. Testes locais e limitações
 
-O script `sh tests/rodar.sh` acompanha a v08, mas é histórico: nesta auditoria, compilou o executável simulado e parou em `testar_modos`, linha 52, porque usa `MAX_TIROS` para NIGHTMARE em vez de `j.n_tiros_jogadora`. Também espera 14 inimigos e 25 por onda, valores antigos. Não declarar a suíte aprovada. Atualizar as expectativas e executar novamente sem alterar as regras do jogo. A compilação ARM física da v08 não foi repetida nesta auditoria.
+O script `sh tests/rodar.sh` compila os testes com GNU99, `-Wall -Wextra -Werror`, executa as asserções da aplicação com driver simulado e depois testa o monitor. As expectativas de NIGHTMARE foram atualizadas para 16 inimigos simultâneos, três tiros da jogadora e 34 inimigos na primeira onda, sendo 26 verdes, cinco vespas e três vermelhas. A suíte atualizada ainda não tem resultado de execução registrado. A revisão foi feita em Windows, enquanto a suíte inclui cabeçalhos e interfaces de entrada Linux. A compilação ARM e os testes físicos dessa revisão também permanecem sem nova execução.
 
 | Requisito | Evidência / situação |
 |---|---|
@@ -204,9 +208,9 @@ O script `sh tests/rodar.sh` acompanha a v08, mas é histórico: nesta auditoria
 | Latência ≤100 ms | Mouse parcial atendido; teclado parcial não atendido em 13 amostras; USB→VGA não medido |
 | Entradas simultâneas | Sem ensaio documentado específico |
 | Infinity Energy | Filmagem informada, não inspecionada |
-| Utilização CPU HPS | Não avaliada por decisão da equipe |
+| Utilização CPU HPS | Instrumentação disponível por BEE_DIAG, sem coleta fornecida |
 | Acelerômetro | Dispensado conforme orientação do professor comunicada pela equipe. Controles por teclado e mouse. |
-| Paleta programável | Implementação fixa RGB332. Cobertura do requisito de carregamento precisa ser explicitada. |
+| Paleta programável | Conversão RGB332 fixa. Carga dinâmica de paleta e padrões não implementada. |
 | Rejeição/recuperação de comando inválido | Não comprovada fisicamente; ver hardware |
 
-Limitações adicionais: uma única representação de STAR simultânea (dois slots de triângulos); resolução de scroll em tiles; limite de 32 IDs. Os dados anteriores à v08 devem ser mantidos como histórico, não rotulados como medições novas. Recomendação: repetir FPS, latência e custo STAR com a v08 final, verificar entradas simultâneas e transições em vídeo.
+Limitações adicionais são uma representação de STAR simultânea, scroll em tiles e 32 IDs controláveis. As tabelas mantêm a identificação das versões medidas. Os diagnósticos atuais informam taxa de atualização da aplicação e frequência VGA nominal de 59,52 Hz. A taxa física VGA é indisponível porque STATUS não expõe contador de vídeo. O contador de intervalos acima de 1,5 período e o de lotes acima do orçamento nominal de VBlank são estimativas temporais do software.

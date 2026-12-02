@@ -43,7 +43,7 @@ O coprocessador gráfico desenvolvido nas etapas anteriores recebia instruções
 
 A jogadora movimenta uma abelha por uma arena, mira e dispara contra inimigos distribuídos em ondas, administra vida e energia e acumula pontos. A solução oferece menu, escolha de dificuldade, tutorial, pausa, reinício e tela final. O sistema utiliza teclado e mouse. Conforme orientação do professor informada pela equipe, o acelerômetro não integra a solução.
 
-O sistema herda a ISA e as unidades gráficas do Problema 2. Sua integração exige atenção à compatibilidade das instruções, ao limite de 32 identificadores de sprites, ao sincronismo entre o HPS e a FPGA e ao tempo de processamento das entradas e dos comandos. A versão v08 utiliza também extensões documentadas na ISA do pacote. A compatibilidade de formato e comportamento com a versão entregue no PBL 2 deve ser demonstrada por testes de regressão.
+O sistema herda a ISA e as unidades gráficas do Problema 2. Sua integração exige atenção à compatibilidade das instruções, ao limite de 32 identificadores de sprites, ao sincronismo entre o HPS e a FPGA e ao tempo de processamento das entradas e dos comandos. A versão v08 utiliza também extensões documentadas na ISA do pacote. Os opcodes 1–6 mantêm os formatos básicos da etapa anterior. A v08 acrescenta comandos e campos para padrões e slots, e atualiza a posição de sprite diretamente após limitar as coordenadas. A regressão completa com a versão entregue no PBL 2 permanece sem resultado registrado.
 
 ### 1.2 Requisitos e rastreabilidade
 
@@ -76,15 +76,15 @@ O sistema herda a ISA e as unidades gráficas do Problema 2. Sua integração ex
 
 | Requisito | Solução ou evidência disponível | Situação |
 |---|---|---|
-| Executar aplicação C no Linux do HPS e gerar vídeo VGA na FPGA | Aplicação modular em `software/`, driver ARM e projeto Quartus em `src/` | Fluxo descrito no pacote. Reprodução da revisão final precisa ser registrada. |
-| Ler teclado e mouse | `bee_input.c` utiliza eventos evdev | Documentado. Teste específico de entradas simultâneas pendente. |
-| Apresentar menu, partida, pausa, reinício e fim | `bee_defense.c`, `bee_menus.c` e `bee_partida.c` | Fluxos implementados. Registrar ensaio contínuo da revisão final. |
-| Pontuar e eliminar agrupamentos | `bee_jogo.c` calcula dano e pontos. A arma STAR atinge múltiplos alvos | Pacote relata ensaios de impacto em grupo. Registrar a configuração final e confirmar a correspondência com a mecânica de referência. |
-| Desenhar por comandos do coprocessador | Aplicação chama a camada gráfica e o driver Assembly | Acompanhar no código o caminho dos comandos e documentar a API completa. |
-| Carregar paleta, tiles e padrões pela API | Recursos gráficos também são inicializados por arquivos MIF, conforme documentação de hardware | Verificar cobertura de carregamento em tempo de execução e registrar eventual limitação e orientação do professor. |
-| Atualizar a lógica pelo menos 30 vezes/s | Coletas anteriores à ampliação da STAR, documentadas na seção 1.7 | Todas as janelas documentadas superaram 30/s. Repetir na revisão final. |
+| Executar aplicação C no Linux do HPS e gerar vídeo VGA na FPGA | Aplicação modular em `software/`, driver ARM e projeto Quartus em `src/` | Fontes ARM e projeto Quartus disponíveis. Ensaio completo da revisão final sem registro contínuo. |
+| Ler teclado e mouse | `bee_input.c` utiliza eventos evdev | Leitura evdev implementada. Ensaio físico de entradas simultâneas sem resultado registrado. |
+| Apresentar menu, partida, pausa, reinício e fim | `bee_defense.c`, `bee_menus.c` e `bee_partida.c` | Fluxos implementados em funções de tela e no laço da aplicação. Registro contínuo da revisão final indisponível. |
+| Pontuar e eliminar agrupamentos | `bee_jogo.c` calcula dano e pontos. A arma STAR atinge múltiplos alvos | Impactos em grupo registrados nas imagens de combate, com vida e pontuação por alvo. |
+| Desenhar por comandos do coprocessador | Aplicação chama a camada gráfica e o driver Assembly | Chamadas gráficas chegam ao Assembly através da camada gráfica e do monitor. TILE e PATTERN ainda são codificados em C. |
+| Carregar paleta, tiles e padrões pela API | Recursos gráficos também são inicializados por arquivos MIF, conforme documentação de hardware | Imagens e cor são inicializadas por MIF ou lógica RGB332. A API altera tiles e atributos e seleciona padrões existentes. Carga dinâmica de paleta e padrões não implementada. |
+| Atualizar a lógica pelo menos 30 vezes/s | Coletas anteriores à ampliação da STAR, documentadas na seção 1.7 | Todas as janelas documentadas superaram 30/s na versão medida. Coleta da revisão final indisponível. |
 | Responder às entradas em até 100 ms | Registros parciais da entrada até DONE | Meta não demonstrada para teclado. Medição não alcança a aparição do pixel. |
-| Demonstrar em hardware e documentar desempenho | Arquivos e capturas no pacote | Completar ensaio final, CPU, taxa física de vídeo e rastreabilidade do bitstream. |
+| Demonstrar em hardware e documentar desempenho | Arquivos e capturas no pacote | Capturas e relatórios disponíveis. CPU, taxa física VGA e execução contínua final sem medição consolidada. |
 
 ### 1.3 Arquitetura e fluxo de dados
 
@@ -103,7 +103,7 @@ flowchart LR
 
 O HPS obtém os eventos dos dispositivos pelo Linux. O programa atualiza o estado do jogo e converte as alterações necessárias em chamadas gráficas. O driver codifica comandos e acessa os registradores MMIO. A fila recebe as palavras e a unidade de controle aciona as unidades funcionais. O compositor combina as camadas e a saída VGA permanece ativa independentemente da chegada de um novo comando.
 
-O protocolo distingue aceitação e conclusão. ACK confirma a entrada da palavra na fila. DONE indica que a fila e o executor estão ociosos. VSYNC aguarda o início de VBlank e fornece uma referência para o início do quadro da aplicação. A duração real dos envios e seu encaixe na janela de VBlank precisam de medição na configuração final.
+O protocolo distingue aceitação e conclusão. ACK confirma a entrada da palavra na fila. DONE indica que a fila e o executor estão ociosos. VSYNC aguarda o início de VBlank e fornece uma referência para o início do quadro da aplicação. O diagnóstico mede o tempo entre a observação dessa conclusão e o fim dos envios. A comparação com 1,44 ms representa um orçamento nominal de VBlank. O software não observa diretamente a fase física da VGA.
 
 #### 1.3.1 Fundamentação das decisões
 
@@ -184,7 +184,7 @@ O arquivo `gpu_driver_arm.S` centraliza inicialização MMIO, validação, empac
 
 As rotinas de comando retornam 0 ou −1, com erros como EINVAL, ENODEV, ETIMEDOUT e EPROTO. O timeout é implementado por esperas de software, sujeito ao escalonamento Linux. A aplicação utiliza um único produtor de comandos. O envio de polígonos ocupa múltiplas palavras e pode falhar após um envio parcial. A recuperação dessa situação exige um ensaio dirigido, pois não existe rollback documentado da transação completa.
 
-No jogo atual, a seleção de padrões passa por uma palavra crua com opcode C montada na camada gráfica C. O acesso MMIO permanece no Assembly, mas a aplicação de suporte conhece esse formato. Essa dependência deve ser registrada na análise da separação entre camadas. Os recursos de imagem são preparados por MIF. A descrição da API não deve equiparar a seleção de um padrão já existente ao carregamento de uma imagem nova.
+No jogo atual, a seleção de padrões passa por uma palavra crua com opcode C montada na camada gráfica C. O acesso MMIO permanece no Assembly, e a camada gráfica de suporte conhece o formato de TILE e PATTERN. A lógica das regras em bee_jogo.c recebe e atualiza estruturas de jogo. As imagens são preparadas por MIF. A seleção de padrão muda a imagem associada ao ID entre os padrões existentes na ROM.
 
 | Arquivo | Entrada, processamento e saída |
 |---|---|
@@ -198,7 +198,7 @@ No jogo atual, a seleção de padrões passa por uma palavra crua com opcode C m
 
 Na partida, o disparo STAR conecta as regras ao resultado visual. O C calcula a interseção da área de impacto com as hitboxes dos inimigos e aplica dano uma vez por alvo. O desenho utiliza triângulos enviados ao rasterizador. A pontuação muda quando inimigos são eliminados. A regra da STAR utiliza custo 90 de energia, e o tutorial foi atualizado para apresentar esse mesmo valor.
 
-O fluxo de estados compreende menu, seleção de dificuldade, tutorial, partida, pausa e tela final. Na pausa, a equipe deve demonstrar as transições para retomar, reiniciar e voltar ao menu e verificar o estado de temporizadores, pontuação, vida e energia em cada transição.
+O fluxo de estados compreende menu, seleção de dificuldade, tutorial, partida, pausa e tela final. Na pausa, RESUME retorna à partida preservando o estado de Jogo. RESTART chama a preparação da câmera, jogo_reiniciar e a reconstrução da tela. RETURN TO MENU encerra o laço da partida. A referência temporal é reiniciada na retomada e no reinício.
 
 ### 1.5 Hardware e recursos gráficos
 
@@ -226,7 +226,7 @@ flowchart LR
 
 #### Síntese e temporização disponíveis
 
-Os relatórios fornecidos são da compilação de 26/11/2026 no Quartus Prime Lite 25.1std.0, build 1129. O Fitter informa 6.646 ALMs necessários, 7.356 ALMs no placement final, 7.004 registradores, 239 M10K e 6 DSP. A diferença entre ALMs necessários e placement deve ser preservada na apresentação dos números. A memória útil é de 1.896.064 bits, e o armazenamento físico utiliza 2.447.360 bits, influenciado pela granularidade dos blocos.
+Os relatórios fornecidos são da compilação de 26/11/2026 no Quartus Prime Lite 25.1std.0, build 1129. O Fitter informa 6.646 ALMs necessários, 7.356 ALMs no placement final, 7.004 registradores, 239 M10K e 6 DSP. ALMs necessários e ALMs no placement correspondem a métricas distintas do Fitter. A memória útil é de 1.896.064 bits, e o armazenamento físico utiliza 2.447.360 bits, influenciado pela granularidade dos blocos.
 
 No modelo Slow 1100 mV 85 °C, CLOCK_50 apresenta Fmax 62,55 MHz e setup slack +4,013 ns. O clock de vídeo apresenta Fmax 45,91 MHz e setup slack +7,131 ns. O relatório também lista clocks e caminhos sem restrições, incluindo interfaces HPS. Por isso, esses valores demonstram margem nos clocks citados e exigem análise adicional para concluir sobre o sistema inteiro. A identificação dos pontos inicial e final do caminho crítico permanece pendente na análise consolidada.
 
@@ -240,7 +240,7 @@ A busca de comandos é passiva. O HPS fornece palavras pela interface MMIO, uma 
 
 ### 1.6 Plano de testes
 
-Os testes devem especificar versão, preparação, estímulo, valor esperado, valor observado, critério de aprovação e evidência. Comandos de compilação e programação reproduzem o ambiente. Scripts de teste também executam cenários e verificam resultados.
+A validação combina testbenches RTL, testes C com driver simulado e registros da execução na placa. Os scripts compilam os cenários e encerram com falha quando uma asserção não é satisfeita. O roteiro abaixo relaciona procedimentos, comportamento esperado e evidência disponível.
 
 | Cenário | Procedimento | Resultado esperado | Resultado observado |
 |---|---|---|---|
@@ -251,7 +251,11 @@ Os testes devem especificar versão, preparação, estímulo, valor esperado, va
 | Comando inválido | Enviar comando inválido em ambiente controlado e consultar status | Erro detectado e comportamento de recuperação documentado | Pendente de registro integrado |
 | Desempenho | Registrar timestamps e carga nos três modos | Taxa da lógica ≥ 30/s e resposta ≤ 100 ms | Ver resultados parciais a seguir |
 
-O pacote contém `software/tests/rodar.sh` e testbenches RTL em `testes/`. A documentação da v08 relata que a suíte de aplicação parou em `testar_modos` por expectativas antigas. Essa suíte não deve ser apresentada como aprovada até a correção das expectativas e uma nova execução. Os testes RTL precisam ter versão, comando, cenário, valores esperados e saída obtida registrados na entrega.
+O script `software/tests/rodar.sh` compila os testes da aplicação e do monitor com avisos tratados como erro. O teste de modos utiliza 16 slots de inimigos, dois projéteis inimigos e três projéteis da jogadora em NIGHTMARE, além dos 11 IDs iniciais do HUD e da jogadora. A primeira onda contém 26 verdes, cinco vespas e três vermelhas ao longo da onda. As expectativas foram atualizadas para esses valores. A execução da suíte atualizada permanece sem resultado, pois o ambiente desta revisão é Windows e os testes incluem interfaces Linux evdev. Os testbenches em `testes/` exercitam execução e controle de quadro, com asserções e timeout. Sua aprovação nesta revisão também permanece sem execução registrada.
+
+### Condições de instrumentação
+
+O monitor admite os modos normal, serial e stream, além de off. Em modo serial, a conclusão de comandos inclui espera por DONE e altera a cadência de envio. Os registros de comunicação incluem o campo isolado para identificar medições iniciadas com a GPU ociosa. Uma medição de chamada até ACK inclui o custo do software e das leituras MMIO. DONE é a conclusão observada pelo ARM. Essas medições não determinam o instante físico em que o pixel apareceu na VGA. O campo hz_vga dos CSVs permanece vazio no hardware atual, preservando o formato de arquivo.
 
 ### 1.7 Resultados e análise
 
@@ -267,21 +271,21 @@ Nos dois testes de latência descritos no pacote, a medida de WASD entre evento 
 
 Figura 2 — Amostras de latência de WASD no segundo teste. Dados disponíveis nos arquivos [teste 1](resultados/software/latencia_teste01.csv) e [teste 2](resultados/software/latencia_teste02.csv).
 
-A documentação registra um experimento em que a STAR atingiu sete inimigos e eliminou quatro. As configurações de inimigos diferem entre os ensaios, portanto os números descrevem cenários observados e não uma comparação controlada de desempenho. A versão final precisa de um experimento reproduzível com posições, vida inicial, impacto, dano e pontuação esperada.
+A documentação registra um experimento em que a STAR atingiu sete inimigos e eliminou quatro. As configurações de inimigos diferem entre os ensaios, portanto os números descrevem cenários observados e não uma comparação controlada de desempenho. As imagens e o histórico de impacto registram tipos, dano e pontos observados nos respectivos cenários. A alteração posterior do custo de energia para 90 permanece sem nova coleta identificada.
 
 ![Registro do teste da arma STAR](resultados/software/10_star_corrigida_vespas_vermelhas.png)
 
 Figura 3 — Registro de um teste da STAR com múltiplos alvos, conforme documentação fornecida pela equipe.
 
-Os relatórios Quartus presentes no pacote devem ser vinculados ao bitstream usado na apresentação. Registrar valores efetivos de recursos, Fmax, slack, caminho crítico, clocks e caminhos sem restrição após identificar a compilação. O uso de CPU do HPS e a taxa física do VGA também aguardam medição.
+Os relatórios Quartus e o bitstream fornecidos acompanham a compilação de 26/11/2026. Os recursos, modelos temporais e caminhos sem restrições estão descritos na seção de hardware e nos relatórios originais. O uso de CPU do HPS e a taxa física VGA permanecem sem medição fornecida.
 
 ### 1.8 Limitações e funcionalidades pendentes de confirmação
 
-- Compatibilidade de comportamento e codificação dos comandos herdados do PBL 2 e uso das extensões da v08 precisam de regressão documentada.
-- Carregamento de paleta e padrões por API em tempo de execução precisa ser confrontado com o enunciado e a orientação do professor.
+- A v08 utiliza extensões da ISA e atualização direta de posição de sprite. A regressão completa da versão entregue no PBL 2 permanece sem resultado registrado.
+- Paleta RGB332 fixa e padrões inicializados por MIF. O carregamento dinâmico desses recursos pela API não está implementado.
 - A latência máxima de 100 ms não foi demonstrada para o teclado nas coletas fornecidas. A resposta física até a VGA não foi medida.
-- Uso de CPU, entradas simultâneas e fluxo completo da revisão final precisam de evidência.
-- A suíte de aplicação descrita no pacote necessita atualização e nova execução.
+- Uso de CPU, entradas simultâneas e fluxo completo da revisão final sem ensaio consolidado fornecido.
+- As expectativas da suíte C foram atualizadas. Sua execução em Linux permanece sem resultado registrado.
 
 ### 1.9 Melhorias possíveis
 
@@ -333,9 +337,9 @@ sudo env BEE_MONITOR_VIEW=combate ./bee_defense
 sudo env BEE_MONITOR_VIEW=powerups ./bee_defense
 ```
 
-Para comparar dificuldades, cada execução deve identificar versão, modo, duração, onda e carga de inimigos. As séries de FPS são filtradas para a janela PARTIDA. Menu, pausa e transições têm comportamento e carga próprios e devem ser identificados no registro. A coluna de latência precisa indicar os instantes envolvidos e o evento que encerrou a amostra. Um valor ausente ou sem evento associado não representa latência zero.
+As séries de FPS apresentadas foram filtradas para a janela PARTIDA e agrupadas por dificuldade. Menu, pausa e transições possuem identificação própria no monitor. Os registros de latência relacionam eventos às etapas de leitura, processamento, envio e observação de DONE. Amostras sem evento associado ou sem conclusão têm tratamento próprio e não representam latência zero.
 
-O modo `BEE_DIAG=1` também contém instrumentação de taxa da lógica, CPU do processo e maior intervalo entre polling e último envio. A existência dessa instrumentação permite a coleta, enquanto os valores de CPU efetivamente medidos permanecem pendentes nas evidências fornecidas. A taxa de vídeo calculada pelas constantes de temporização deve ser apresentada como nominal até a medição física.
+O modo `BEE_DIAG=1` também contém instrumentação de taxa da lógica, CPU do processo e maior intervalo entre polling e último envio. CPU é calculada pela variação de CLOCK_PROCESS_CPUTIME_ID dividida pelo tempo monotônico da janela. Os valores efetivamente medidos permanecem ausentes nas evidências fornecidas. A taxa de vídeo de 59,52 Hz é calculada pelas constantes de temporização e representa o valor nominal.
 
 ## 3. Referências e evidências
 

@@ -49,19 +49,22 @@ static void testar_modos(void){
     Jogo j; Entrada in={.arma_pedida=-1}; int m,i,t;
     for(m=0;m<3;m++){
         jogo_reiniciar(&j,(Dificuldade)m);
-        assert(j.n_inimigos+j.n_tiros_inimigos+MAX_TIROS+ID_INIMIGO_BASE==32);
-        assert(j.n_inimigos==(m==MODO_NIGHTMARE?14:6));
-        assert(j.total_onda[0]==(m==MODO_LIGHT?2:m==MODO_NORMAL?6:25));
+        assert(j.n_inimigos+j.n_tiros_inimigos+j.n_tiros_jogadora+ID_INIMIGO_BASE==32);
+        assert(j.n_inimigos==(m==MODO_NIGHTMARE?16:6));
+        assert(j.n_tiros_jogadora==(m==MODO_NIGHTMARE?3:5));
+        assert(j.total_onda[T_VERDE]==(m==MODO_LIGHT?2:m==MODO_NORMAL?6:26));
+        assert(j.total_onda[T_VESPA]==(m==MODO_NIGHTMARE?5:0));
+        assert(j.total_onda[T_VERMELHA]==(m==MODO_NIGHTMARE?3:0));
         assert(tela_jogo_preparar()==0);
         assert(tela_banner(&j)==0);
         /* Progride o banner e dispara a primeira leva sem mover inimigos. */
         j.anuncio_t=0; j.t_gerar=0;
         jogo_atualizar(&j,&in,0.016f,0,0);
-        assert(jogo_inimigos_vivos(&j)==(m==MODO_LIGHT?1:m==MODO_NORMAL?3:14));
+        assert(jogo_inimigos_vivos(&j)==(m==MODO_LIGHT?1:m==MODO_NORMAL?3:16));
         assert(tela_banner(&j)==0);
         for(i=0;i<j.n_inimigos;i++){j.inimigos[i].ativo=1;j.inimigos[i].x=30+i*17;j.inimigos[i].y=50;}
         for(i=0;i<j.n_tiros_inimigos;i++){j.tiros_inimigos[i].ativo=1;j.tiros_inimigos[i].x=30+i*17;j.tiros_inimigos[i].y=100;}
-        for(i=0;i<MAX_TIROS;i++){j.tiros[i].ativo=1;j.tiros[i].x=30+i*17;j.tiros[i].y=160;}
+        for(i=0;i<j.n_tiros_jogadora;i++){j.tiros[i].ativo=1;j.tiros[i].x=30+i*17;j.tiros[i].y=160;}
         assert(tela_jogo_desenhar(&j,&in)==0);
         for(i=0;i<32;i++)assert(vis[i]);
         for(i=0;i<j.n_inimigos;i++){t=jogo_tipo(&j,i);assert(pat[ID_INIMIGO_BASE+i]==(int)TIPO_PAT_A[t]||pat[ID_INIMIGO_BASE+i]==(int)TIPO_PAT_B[t]);}

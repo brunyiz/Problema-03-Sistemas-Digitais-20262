@@ -50,7 +50,6 @@ typedef struct { double jogo, vga; int vga_ok; unsigned num, telas; } AmostraFPS
 static AmostraFPS fps[NFPS];
 static unsigned fps_n, fps_total, fps_quadros, partida_num, fps_telas;
 static ns_t fps_inicio;
-static uint32_t fps_status;
 static int fps_iniciado;
 static MonTela tela_atual;
 static FILE *fps_csv, *sprites_csv;
@@ -110,22 +109,19 @@ void mon_partida_fim(void){mon_tela(MON_FINAL);}
 void mon_estado_jogo(const Jogo *j){if(ligado){jogo_obs=*j;tem_jogo=1;}}
 void mon_quadro(void){
     ns_t agora,dt;
-    uint32_t st;
     AmostraFPS a;
-    unsigned delta_vga;
     if(!ligado)return;
     if(ids_on>ids_pico)ids_pico=ids_on;
     if(tela_atual==MON_PARTIDA && ids_on>ids_pico_partida)ids_pico_partida=ids_on;
     agora=util_agora_ns();
     /* Primeiro quadro define a origem temporal; nao conta o boot como FPS. */
-    if(!fps_iniciado){fps_iniciado=1;fps_inicio=agora;fps_status=gpu_status();fps_telas=1u<<tela_atual;return;}
+    if(!fps_iniciado){fps_iniciado=1;fps_inicio=agora;fps_telas=1u<<tela_atual;return;}
     ++fps_quadros;fps_telas|=1u<<tela_atual;dt=agora-fps_inicio;
     if(dt<1000000000LL)return;
-    st=gpu_status();a.jogo=(double)fps_quadros*1e9/dt;
+    a.jogo=(double)fps_quadros*1e9/dt;
     /* Na ponte atual STATUS[15:5] vale zero: nao existe leitura do VGA. */
-    delta_vga=((st>>6)-(fps_status>>6))&1023u;
-    a.vga_ok=OK_STATUS(st)&&OK_STATUS(fps_status)&&dt<10000000000LL&&delta_vga!=0;
-    a.vga=a.vga_ok?(double)delta_vga*1e9/dt:0.0;
+    a.vga_ok=0;
+    a.vga=0.0;
     a.num=++fps_total;a.telas=fps_telas;
     if(fps_n<NFPS)++fps_n;
     memmove(&fps[1],&fps[0],(fps_n-1)*sizeof fps[0]);fps[0]=a;
@@ -136,7 +132,7 @@ void mon_quadro(void){
         fflush(fps_csv);
     }
     if(sprites_csv)fflush(sprites_csv);
-    fps_inicio=agora;fps_status=st;fps_quadros=0;fps_telas=0;
+    fps_inicio=agora;fps_quadros=0;fps_telas=0;
 }
 static const char *nome_op(unsigned op) {
     switch(op) {case 1:return "TILE";case 2:return "SPRITE";case 3:return "RECT";

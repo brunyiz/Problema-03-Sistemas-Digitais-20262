@@ -31,10 +31,8 @@ static unsigned contador_quadros = 0;
 /* Diagnostico (ativado com a variavel de ambiente BEE_DIAG=1). */
 static int diag_ligado = 0;
 static unsigned diag_cmds = 0, diag_cmds_max = 0;
-static unsigned diag_fora_vblank = 0, diag_quadros_perdidos = 0, diag_total = 0;
+static unsigned diag_lotes_acima_orcamento = 0, diag_intervalos_longos = 0, diag_total = 0;
 static ns_t diag_envio_max = 0;
-static ns_t diag_video_inicio;
-static unsigned diag_video_ant, diag_video_quadros;
 
 /* Contabiliza um comando enviado ao driver (para o diagnostico). */
 #define CONTA_CMD() (diag_cmds++)
@@ -319,18 +317,13 @@ static void diag_relatorio(void) {
     if (!diag_ligado || diag_total < 120)
         return;
     fprintf(stderr,
-            "[diag] %u quadros: %u com envios fora do VBlank (pior %.2f ms, "
-            "VBlank=1.44 ms), %u quadros perdidos, max %u cmds/quadro\n",
-            diag_total, diag_fora_vblank, (double)diag_envio_max / 1e6,
-            diag_quadros_perdidos, diag_cmds_max);
-    if (diag_video_inicio && t_vblank > diag_video_inicio) {
-        if (diag_video_quadros) fprintf(stderr, "[PBL] video=%.2f Hz (contador FPGA)\n",
-                (double)diag_video_quadros * 1e9 / (t_vblank - diag_video_inicio));
-        else fprintf(stderr, "[PBL] video=N/D (contador nao observado; nominal 59.52 Hz)\n");
-    }
-    diag_video_inicio = t_vblank;
-    diag_video_quadros = 0;
-    diag_total = diag_fora_vblank = diag_quadros_perdidos = diag_cmds_max = 0;
+            "[diag] %u atualizacoes: %u lotes acima do orcamento nominal "
+            "de VBlank (pior %.2f ms, orcamento=1.44 ms), "
+            "%u intervalos acima de 1,5 periodo nominal, max %u cmds/quadro\n",
+            diag_total, diag_lotes_acima_orcamento, (double)diag_envio_max / 1e6,
+            diag_intervalos_longos, diag_cmds_max);
+    fprintf(stderr, "[PBL] video=N/D (STATUS sem contador; nominal 59.52 Hz)\n");
+    diag_total = diag_lotes_acima_orcamento = diag_intervalos_longos = diag_cmds_max = 0;
     diag_envio_max = 0;
 }
 
@@ -338,9 +331,9 @@ int hw_quadro_iniciar(void) {
     ns_t limite;
     ns_t antes = util_agora_ns();
 
-    /* Quadro perdido: o trabalho anterior demorou mais de 1,5 quadro. */
+    /* Estimativa temporal do software; nao conta quadros fisicos da VGA. */
     if (t_vblank_ant != 0 && antes - t_vblank_ant > QUADRO_NS * 3 / 2)
-        diag_quadros_perdidos++;
+        diag_intervalos_longos++;
 
     CONTA_CMD();
     if (mon_vsync() != 0)
@@ -365,12 +358,6 @@ int hw_quadro_iniciar(void) {
         util_dormir_ate(util_agora_ns() + 50000LL); /* 50 us entre leituras */
     }
     t_vblank = util_agora_ns();
-    if (diag_ligado) {
-        unsigned q = (gpu_status() >> 6) & 1023u;
-        if (diag_video_inicio) diag_video_quadros += (q - diag_video_ant) & 1023u;
-        else diag_video_inicio = t_vblank;
-        diag_video_ant = q;
-    }
     if (t_vblank_ant == 0) {
         dt_quadro = 1.0f / 60.0f;
     } else {
@@ -388,8 +375,7 @@ float hw_quadro_dt(void) { return dt_quadro; }
 unsigned hw_quadro_contador(void) { return contador_quadros; }
 void hw_quadro_zerar_relogio(void) {
     t_vblank_ant = 0;
-    diag_video_inicio = 0;
-    diag_video_quadros = diag_total = diag_fora_vblank = diag_quadros_perdidos = diag_cmds_max = 0;
+    diag_total = diag_lotes_acima_orcamento = diag_intervalos_longos = diag_cmds_max = 0;
     diag_envio_max = 0;
 }
 
@@ -402,7 +388,7 @@ void hw_quadro_fim_envios(void) {
         return;
     diag_total++;
     if (gasto > diag_envio_max) diag_envio_max = gasto;
-    if (gasto > VBLANK_NS) diag_fora_vblank++;
+    if (gasto > VBLANK_NS) diag_lotes_acima_orcamento++;
     if (diag_cmds > diag_cmds_max) diag_cmds_max = diag_cmds;
     diag_relatorio();
 }
