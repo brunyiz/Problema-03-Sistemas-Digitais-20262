@@ -1,12 +1,12 @@
-# Bee Defense — Hardware e validação do coprocessador
+# Bee Defense: Hardware e validação do coprocessador
 
 [← Projeto principal](../README.md) · [Software](../software/README.md) · [ISA](../docs/isa/ISA.md)
 
-**TEC499 — Sistemas Digitais | PBL03 | Grupo 04 | DE1-SoC**
+**TEC499 | Sistemas Digitais | PBL03 | Grupo 04 | DE1-SoC**
 
 ## 1. Plataforma e projeto
 
-O coprocessador gráfico é implementado em Verilog na FPGA Cyclone V `5CSEMA5F31C6`. O HPS ARM Cortex-A9 executa Linux e envia instruções pela ponte Lightweight HPS-to-FPGA. A FPGA produz continuamente os sinais VGA, de modo independente da lógica do jogo. O projeto evolui a arquitetura dos PBL01/PBL02; a alteração mais recente de balanceamento da STAR é exclusivamente de software.
+O coprocessador gráfico é implementado em Verilog na FPGA Cyclone V `5CSEMA5F31C6`. O HPS ARM Cortex-A9 executa Linux e envia instruções pela ponte Lightweight HPS-to-FPGA. A FPGA produz continuamente os sinais VGA, de modo independente da lógica do jogo. Evoluímos a arquitetura dos PBL01/PBL02 com base nos conceitos de ISA, unidade de controle, datapath e interface hardware/software discutidos por Patterson e Hennessy (2016); a alteração mais recente de balanceamento da STAR é exclusivamente de software.
 
 | Item | Configuração |
 |---|---|
@@ -17,7 +17,11 @@ O coprocessador gráfico é implementado em Verilog na FPGA Cyclone V `5CSEMA5F3
 | Entidade de topo | `DE1_SOC_golden_top` |
 | Sistema HPS | `soc_system.qsys` e IP gerado |
 | Restrições | `clocks.sdc` |
-| Bitstream fornecido | [PBL_1-SD_grupo_4.sof](output_files/PBL_1-SD_grupo_4.sof) |
+| Bitstream | [PBL_1-SD_grupo_4.sof](output_files/PBL_1-SD_grupo_4.sof) |
+
+![DE1-SoC e dispositivos de entrada utilizados na bancada](../media/fotos/de1_soc_teclado_mouse_2.jpeg)
+
+*Plataforma de execução utilizada nos experimentos físicos.*
 
 ## 2. Arquitetura
 
@@ -86,6 +90,10 @@ A ROM de fundo contém duas cenas de 320 × 240. O mapa tem 40 × 30 tiles de 8 
 
 A revisão do opcode C em `unidade_controle.v` aceita o campo de seis bits inteiro (0–63), preservando a validação dos bits reservados. Isso resolve a restrição histórica aos padrões 0–33. A ROM efetivamente usada é `sprite_patterns_v05.mif`, não as MIF antigas também presentes no projeto. Não é necessária alteração de RTL para ampliar a STAR via polígonos e colisão C.
 
+![Atlas de padrões de sprites](../media/fotos/sprites/atlas_64_sprites.png)
+
+*Atlas dos 64 padrões gráficos utilizados pelo projeto.*
+
 ![RAM Summary](../docs/resultados/hardware/03_ram_summary.png)
 
 ## 4. Comunicação ARM–FPGA e ISA
@@ -142,16 +150,16 @@ VSYNC aguarda o período vertical; RECT e TRI são lotes multipartes. O DONE é 
 
 ## 6. Resultados de compilação no Quartus
 
-Compilação reportada em **26/11/2026**; os relatórios originais estão no ZIP v08. O Flow Summary indica Successful, não certificação integral de timing. Fonte: `output_files/PBL_1-SD_grupo_4.flow.rpt`, `.fit.rpt`, `.map.rpt`, `.sta.rpt` e capturas da equipe.
+Compilação reportada em **26/11/2026**; os relatórios originais estão em `output_files/`. O Flow Summary indica Successful, não certificação integral de timing. Fonte: `output_files/PBL_1-SD_grupo_4.flow.rpt`, `.fit.rpt`, `.map.rpt`, `.sta.rpt` e capturas da equipe.
 
 | Recurso | Utilizado / disponível | Ocupação |
 |---|---:|---:|
 | ALMs necessários | 6.646 / 32.070 | 21% |
 | ALMs no placement final | 7.356 / 32.070 | 23% |
 | LABs | 1.268 / 3.207 | 40% |
-| Registradores (Fitter) | 7.004 | — |
-| Registradores lógicos dedicados | 6.778 | — |
-| Registradores de I/O | 226 | — |
+| Registradores (Fitter) | 7.004 | Não se aplica |
+| Registradores lógicos dedicados | 6.778 | Não se aplica |
+| Registradores de I/O | 226 | Não se aplica |
 | Pinos | 368 / 457 | 81% |
 | Bits de memória úteis | 1.896.064 / 4.065.280 | 47% |
 | Bits de implementação física | 2.447.360 / 4.065.280 | 60% |
@@ -165,7 +173,9 @@ Analysis & Synthesis reporta 6.729 registradores; Fitter 7.004, diferença de 27
 
 ![Fitter Summary](../docs/resultados/hardware/01_fitter_summary.png)
 
-[Analysis & Synthesis](../docs/resultados/hardware/02_analysis_synthesis.png) · [Fitter report](output_files/PBL_1-SD_grupo_4.fit.rpt) · [Map report](output_files/PBL_1-SD_grupo_4.map.rpt).
+![Analysis & Synthesis](../docs/resultados/hardware/02_analysis_synthesis.png)
+
+[Fitter report](output_files/PBL_1-SD_grupo_4.fit.rpt) · [Map report](output_files/PBL_1-SD_grupo_4.map.rpt).
 
 | Etapa | Tempo de compilação |
 |---|---:|
@@ -175,7 +185,13 @@ Analysis & Synthesis reporta 6.729 registradores; Fitter 7.004, diferença de 27
 | Timing Analyzer | 28 s |
 | Total | 3 min 48 s |
 
-Host de compilação: Ubuntu 24, x86_64. Esses tempos e recursos do host não representam utilização de CPU do HPS. [Flow elapsed](../docs/resultados/hardware/04_flow_elapsed_time.png) · [Flow OS](../docs/resultados/hardware/05_flow_os_summary.png) · [Flow report](output_files/PBL_1-SD_grupo_4.flow.rpt).
+Host de compilação: Ubuntu 24, x86_64. Esses tempos e recursos do host não representam utilização de CPU do HPS. 
+
+![Tempos de compilação](../docs/resultados/hardware/04_flow_elapsed_time.png)
+
+![Ambiente de compilação](../docs/resultados/hardware/05_flow_os_summary.png)
+
+[Flow report](output_files/PBL_1-SD_grupo_4.flow.rpt).
 
 ## 7. Análise temporal (Timing Analyzer)
 
@@ -186,7 +202,7 @@ A v08 contém o relatório completo, permitindo extrair os valores que não esta
 | CLOCK_50 | 50 MHz | 62,55 MHz | +4,013 ns | +0,270 ns | +12,306 ns | +0,563 ns |
 | clock_vga | 25 MHz | 45,91 MHz | +7,131 ns | +0,375 ns | +31,208 ns | +4,680 ns |
 
-TNS zero para esses clocks no modelo indicado. Fmax caracteriza caminhos síncronos do mesmo clock, não garante temporização de todo o sistema. Os valores correspondem à compilação de novembro incluída no repositório.
+TNS zero para esses clocks no modelo indicado. Conforme a metodologia do Timing Analyzer (Altera), o slack expressa a margem temporal em relação à restrição analisada. Fmax caracteriza caminhos síncronos do mesmo clock, não garante temporização de todo o sistema. Os valores correspondem à compilação de novembro incluída no repositório.
 
 | Caminhos sem restrições (Setup/Hold) | Quantidade |
 |---|---:|
@@ -204,13 +220,13 @@ O relatório aponta clocks HPS_USB_CLKOUT, HPS_I2C1_SCLK e HPS_I2C2_SCLK sem atr
 
 1. Abra `PBL_1-SD_grupo_4.qpf` no Quartus Prime Lite com suporte a Cyclone V. Preserve o caminho relativo de MIF/QIP/SDC e `soc_system/synthesis/`; regenere o IP no Platform Designer se necessário.
 2. Confirme dispositivo e entidade de topo; compile via Processing → Start Compilation se for necessário gerar outro SOF. Bancos intermediários `db` e `incremental_db` não estão versionados.
-3. Com a DE1-SoC e Linux configurados, utilize Quartus Programmer/USB-Blaster, selecione o SOF fornecido, habilite Program/Configure e execute a programação. Conecte teclado/mouse USB e VGA. Use o procedimento de bancada definido pela equipe.
-4. Compile e execute a aplicação ARM conforme [Software](../software/README.md). Se necessário, reset da GPU pelo KEY0 com o jogo encerrado; não inicie instâncias concorrentes.
-5. Execute a suíte HDL em ambiente com Icarus Verilog: na raiz, `sh testes/rodar.sh`. Os testbenches `tb_execucao.sv` e `tb_quadro.sv` exercitam blocos de execução e quadro. A execução dos testbenches nesta revisão permanece sem resultado registrado, pois o ambiente de revisão não dispõe de Icarus Verilog.
+3. Com a DE1-SoC e Linux configurados, utilize Quartus Programmer/USB-Blaster, selecione o SOF do projeto, habilite Program/Configure e execute a programação. Conecte teclado/mouse USB e VGA. Use o procedimento de bancada definido pela equipe.
+4. Compile e execute a aplicação ARM conforme a documentação de [Software](../software/README.md). Se necessário, reset da GPU pelo KEY0 com o jogo encerrado; não inicie instâncias concorrentes.
+5. Execute a suíte HDL em ambiente com Icarus Verilog: na raiz, `sh testes/rodar.sh`. Os testbenches `tb_execucao.sv` e `tb_quadro.sv` exercitam blocos de execução e quadro. Não há log de uma nova execução dos testbenches nesta revisão.
 
 | Validação | Estado |
 |---|---|
-| Compilação Quartus, geração SOF | Relatórios e SOF fornecidos |
+| Compilação Quartus, geração SOF | Relatórios e SOF do projetos |
 | Inicialização e funcionamento VGA | Demonstrados pelo uso da placa; estabilidade elétrica não medida |
 | Handshake e latência de comandos | Evidência pontual física |
 | Endereçamento de sprites/padrões | Evidência física parcial |
@@ -219,4 +235,11 @@ O relatório aponta clocks HPS_USB_CLKOUT, HPS_I2C1_SCLK e HPS_I2C2_SCLK sem atr
 | Frequência VGA física | Não medida |
 | Consumo de CPU HPS | Não avaliado |
 
-Os arquivos HDL, MIF e Assembly desta revisão correspondem ao hardware fornecido na v08. As alterações recentes abrangem documentação, diagnóstico C e expectativas dos testes. As evidências físicas preservam as versões de coleta. A comparação de hardware entre PBLs é qualitativa, pois faltam relatórios equivalentes da etapa anterior.
+As alterações de balanceamento da STAR ocorreram na aplicação C, sem alterações no hardware ou no driver Assembly. As evidências físicas estão identificadas pelas respectivas versões de coleta. A comparação de hardware entre PBLs é qualitativa, pois faltam relatórios equivalentes da etapa anterior.
+
+## 9. Referências
+
+- PATTERSON, David A.; HENNESSY, John L. **Computer Organization and Design ARM Edition: The Hardware/Software Interface**. 1. ed. Morgan Kaufmann, 2016. ISBN 978-0-12-801733-3. [Editora Elsevier](https://shop.elsevier.com/books/computer-organization-and-design-arm-edition/patterson/978-0-12-801733-3).
+- TERASIC. **DE1-SoC User Manual**. Documentação da plataforma DE1-SoC. [Página oficial de manuais e recursos](https://www.terasic.com.tw/cgi-bin/page/archive.pl?CategoryNo=165&Language=English&No=836&PartNo=4).
+- ALTERA. **Quartus Prime Standard Edition User Guide: Timing Analyzer**. [Basic Timing Analysis Flow](https://docs.altera.com/r/docs/683068/18.1/quartus-prime-standard-edition-user-guide-timing-analyzer/basic-timing-analysis-flow).
+- PINEDA, Juan. **A parallel algorithm for polygon rasterization**. In: SIGGRAPH 1988. ACM, 1988. p. 17-20. [DOI: 10.1145/54852.378457](https://doi.org/10.1145/54852.378457).
