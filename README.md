@@ -74,8 +74,11 @@ As cinco gravações estão reunidas na [galeria de vídeos](media/videos/README
   - [Escopo e dinâmica do jogo](#12-escopo-e-dinâmica-do-jogo)
   - [Arquitetura e fluxo de dados](#13-arquitetura-e-fluxo-de-dados)
   - [Fundamentação teórica](#131-fundamentação-teórica)
+  - [Conceitos aplicados ao funcionamento](#132-conceitos-aplicados-ao-funcionamento)
   - [Aplicação e uso efetivo dos módulos](#14-aplicação-e-uso-efetivo-dos-módulos)
   - [Execução sequencial e ausência de mutex](#141-execução-sequencial-e-ausência-de-mutex)
+  - [Tempo, entradas e tratamento de falhas](#142-tempo-entradas-e-tratamento-de-falhas)
+  - [Percurso completo de um ataque STAR](#143-percurso-completo-de-um-ataque-star)
   - [Hardware e recursos gráficos](#15-hardware-e-recursos-gráficos)
   - [Testes e validação](#16-testes-e-validação)
   - [Resultados e análise](#17-resultados-e-análise)
@@ -96,6 +99,7 @@ As cinco gravações estão reunidas na [galeria de vídeos](media/videos/README
 | [Relatórios Quartus](src/output_files/) | Relatórios originais e bitstream fornecido |
 | [Histórico do desenvolvimento](docs/historico/) | Notas e documentação das revisões anteriores |
 | [Galeria de vídeos](media/videos/README.md) | Demonstrações do jogo e dos testes |
+| [Texto do capítulo para o site](docs/TEXTO_SITE_PBL03.md) | Apresentação do Bee Defense com as mesmas definições e limites do relatório técnico |
 
 ## 1. Manual do sistema
 
@@ -293,6 +297,25 @@ Threads de um processo podem acessar a mesma memória. Quando acessos simultâne
 
 A aplicação atual utiliza uma única thread e executa leitura de entradas, regras e envio de comandos em sequência. Por isso, não utiliza mutex para as estruturas `Entrada` e `Jogo`. A FPGA opera em paralelo com o ARM, mas essa comunicação é coordenada pelo protocolo MMIO e pela FIFO. A justificativa e as consequências dessa organização são detalhadas na seção seguinte.
 
+#### 1.3.2 Conceitos aplicados ao funcionamento
+
+O jogo utiliza os blocos do coprocessador para apresentar o estado calculado no ARM. A tabela relaciona os conceitos às operações concretas desta revisão e aos limites de cada mecanismo.
+
+| Conceito | Aplicação no Bee Defense | Limite da interpretação |
+|---|---|---|
+| Máquinas de estados | As transições de telas definem o contexto das entradas. A FSM da UC sequencia execução, montagem de operandos e esperas de quadro. | Os estados de software são organizados por funções e retornos. Não correspondem a uma segunda implementação da FSM da UC. |
+| Controle e datapath | A UC seleciona a limitação de X e Y na ULA e habilita a escrita de posição no motor. O banco guarda os vértices de comandos multipartes. | LOADI, ALU e SPRITER estão disponíveis no RTL, mas não são apresentados como instruções utilizadas pela lógica principal da partida. |
+| Produtor e consumidor | O ARM produz as palavras, a FIFO preserva sua ordem e o executor consome os comandos. | Esse desacoplamento é entre processador e circuito. A aplicação C possui um único produtor e uma única thread. |
+| Controle de fluxo | READY condiciona a aceitação, REQUEST/ACK confirmam a transferência e DONE informa ociosidade do conjunto fila/executor. | ACK não comprova execução concluída nem apresentação do pixel no monitor. |
+| Travessia entre clocks | A recepção sincroniza a requisição e captura a palavra mantida estável. O retorno de estado também atravessa registradores de sincronização. | A segurança da transferência depende do contrato de estabilidade. A fila não utiliza ponteiros assíncronos Gray. |
+| Ordenação de acessos | O driver usa barreiras `dmb` nos acessos MMIO para ordenar leituras e escritas ao periférico. | Barreiras de memória não substituem o handshake nem constituem um mutex entre threads. |
+| Temporização | O tempo monotônico fornece a referência para `dt`, medições e temporizadores. A pausa interrompe as atualizações da partida. | A taxa da lógica, a frequência nominal VGA e a latência de uma entrada são grandezas diferentes. |
+| Gestão de recursos | IDs de sprites são distribuídos entre HUD, personagens, projéteis e textos. Slots livres são reutilizados pelas entidades. | Há 32 IDs controláveis e 64 padrões de imagem. A ROM ampliada não aumenta a quantidade de instâncias controláveis. |
+| Cache de atributos | A camada gráfica compara posição, atributos e padrão com os últimos valores enviados e evita comandos idênticos. | Esse cache armazena atributos. Ele não é um framebuffer, uma fila de eventos ou uma cópia completa dos pixels da tela. |
+| Integração C e Assembly | Os protótipos expõem as rotinas de comunicação, com argumentos, registradores preservados e retorno de erro definidos. | A camada gráfica C ainda conhece o empacotamento de alguns comandos, como TILE e PATTERN. |
+
+As verificações disponíveis e seus resultados são apresentados na seção de testes. Essa associação entre conceito e código descreve o papel dos mecanismos na entrega, sem atribuir aprovação experimental às verificações ainda sem registro.
+
 ### 1.4 Aplicação e uso efetivo dos módulos
 
 #### 1.4.1 Execução sequencial e ausência de mutex
@@ -306,6 +329,44 @@ As leituras dos dispositivos usam `O_NONBLOCK`. Quando os eventos disponíveis t
 A cadência de três quadros para um passo da câmera também participa do intervalo entre a tecla e o deslocamento observado. Os picos registrados nas medições de WASD não permitem atribuir sua causa exclusivamente à ausência de uma thread de entrada. A análise exige separar o instante do evento, sua leitura, a aplicação do movimento e a conclusão dos comandos associados.
 
 Uma possível evolução é dedicar uma thread à leitura dos dispositivos e transferir uma cópia consistente das entradas para a principal, com mutex protegendo apenas essa troca. Nesse caso, seria necessário preservar teclas mantidas, cliques e pedidos de pausa, além de coordenar o encerramento e o monitoramento. Essa alteração não integra a entrega descrita e seu efeito na latência dependeria de comparação experimental. O envio de comandos permaneceria concentrado na thread principal para preservar sua ordem.
+
+#### 1.4.2 Tempo, entradas e tratamento de falhas
+
+**Tempo decorrido.** `hw_quadro_iniciar` envia VSYNC e observa DONE antes de fornecer a referência do quadro. O intervalo entre referências sucessivas forma `dt`, passado a `jogo_atualizar`. As posições dos projéteis usam velocidade multiplicada por esse intervalo. Regeneração, animações e duração dos coletáveis também utilizam tempo decorrido. O primeiro intervalo adota 1/60 s, e os seguintes são limitados entre 1 e 50 ms. O limite superior reduz saltos após uma demora, mas impede interpretar uma atualização atrasada como recuperação integral do tempo real transcorrido.
+
+**Pausa e retomada.** Enquanto o menu de pausa está ativo, a aplicação não chama a atualização das regras. Os temporizadores armazenados em `Jogo` ficam preservados. A retomada reinicia a referência temporal para que a duração da pausa não seja aplicada como um grande passo de simulação. A VGA continua operando durante esse período.
+
+**Estados mantidos e ações pontuais.** WASD representa teclas mantidas. Cliques, troca de arma e pedido de pausa representam ações que precisam ser consumidas pelo contexto correto. O código limpa pulsos nas transições e bloqueia o reaproveitamento do clique de PLAY como tiro. O evdev mantém filas de eventos até a leitura, mas o estado resumido de `Entrada` não constitui um histórico ilimitado de todas as ações. A coleta depende de a thread principal chegar à leitura dos dispositivos.
+
+**Erros de entrada.** O leitor repete a operação após `EINTR`, encerra normalmente ao receber `EAGAIN` ou `EWOULDBLOCK` e retorna falha para erros de leitura. Com o monitor de entradas ativo, `SYN_DROPPED` marca uma perda e suspende o registro de amostras de latência até `SYN_REPORT`. Não há reconstrução completa do estado das teclas por consulta ao dispositivo nesse caminho. Portanto, o registro da perda não comprova recuperação automática de todas as entradas.
+
+**Erros de comunicação.** As rotinas do driver validam argumentos e verificam assinatura, estado de erro e limites de espera. Falhas retornam −1 com `errno`, permitindo ao chamador interromper o fluxo e informar o problema. Os limites de espera são de software e estão sujeitos ao escalonamento Linux. Um timeout impede aguardar indefinidamente, mas não restaura automaticamente o estado da GPU. Se uma transmissão de triângulo ou retângulo falhar após algumas palavras, não existe rollback documentado do comando inteiro. A recuperação dessa sequência exige teste específico.
+
+#### 1.4.3 Percurso completo de um ataque STAR
+
+A STAR relaciona entrada, regra de combate, geometria, driver, execução de instruções e apresentação. O percurso abaixo descreve as chamadas e os efeitos existentes no código.
+
+1. **Entrada e seleção.** O evdev fornece a seleção da arma e o clique. Na atualização da partida, o software verifica direção de mira, slot de tiro e energia. Fora do efeito Infinity Energy, um disparo STAR consome 90 unidades. O projétil registra a arma utilizada na criação.
+2. **Deslocamento e impacto.** O C atualiza o projétil com `dt`. Ao detectar uma colisão, `impacto_estrela` determina o centro do efeito e chama `jogo_estrela_vertices`, que produz os vértices dos dois triângulos e limita suas coordenadas ao intervalo aceito pela interface.
+3. **Dano em área.** `triangulo_toca_inimigo` aplica o teste de eixos separadores entre cada triângulo e a caixa 16 × 16 do inimigo, incluindo contato nas bordas. Um inimigo ativo atingido por qualquer dos triângulos recebe dano uma vez nesse impacto. O alvo diretamente atingido pelo projétil recebe dano de forma explícita. A regra utiliza as caixas de colisão, sem examinar a transparência dos pixels do padrão do inimigo.
+4. **Estado e pontuação.** `ferir_inimigo` atualiza a vida e processa a eliminação. A pontuação é incrementada conforme o tipo eliminado, e os registros de impacto preservam os resultados por alvo. O efeito visual tem temporizador próprio de 0,45 s.
+5. **Comandos gráficos.** `tela_estrela` utiliza `jogo_estrela_vertices` para obter a mesma geometria de referência e envia os triângulos aos dois slots do rasterizador. O driver transmite as palavras com o protocolo de aceitação. A fila mantém sua ordem, e a UC reúne as etapas de cada comando antes de habilitar sua atualização.
+6. **Imagem.** O rasterizador avalia as funções de borda para os pixels da varredura. O compositor combina o resultado com sprites e background. A prioridade dos sprites pode encobrir parte do efeito. Quando sua duração termina, a apresentação limpa os slots utilizados.
+
+```mermaid
+flowchart LR
+  I[Seleção e clique] --> J[Criação e movimento do projétil]
+  J --> G[Vértices dos dois triângulos]
+  G --> H[Interseção com hitboxes]
+  H --> P[Vida e pontuação]
+  G --> T[Comandos de triângulos]
+  T --> D[Driver e FIFO]
+  D --> U[UC e operandos]
+  U --> R[Rasterizador e compositor]
+  R --> V[VGA]
+```
+
+A geometria compartilhada vincula a representação do ataque à área usada no cálculo. A verificação de colisão considera hitboxes e a garantia de dano ao alvo direto. O desenho é rasterizado, pode sofrer oclusão por sprites e permanece por um intervalo visual após o cálculo instantâneo do dano. Por isso, essa relação não representa uma comparação pixel a pixel entre a imagem visível e todos os alvos afetados.
 
 #### Estado da partida e leitura de entradas
 
