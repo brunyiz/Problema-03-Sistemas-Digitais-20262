@@ -26,7 +26,7 @@ A jogadora controla uma abelha que enfrenta cinco ondas de inimigos. Para avanç
 
 O trabalho integra três responsabilidades. A aplicação C mantém as regras e o estado da partida. O driver Assembly realiza o acesso MMIO e o protocolo de comandos. O coprocessador executa as instruções e combina background, sprites e polígonos na saída VGA. As seções seguintes relacionam cada recurso às funções e aos módulos usados na implementação, aos testes disponíveis e aos resultados registrados na placa.
 
-![Cenário do Bee Defense](preview/cenario_exato_ampliado.png)
+![Cenário do Bee Defense](media/preview/cenario_exato_ampliado.png)
 
 *Prévia do cenário reconstruída dos arquivos de imagem utilizados nas memórias gráficas. As capturas dos experimentos aparecem na seção de resultados.*
 
