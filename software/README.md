@@ -6,7 +6,7 @@
 
 ## 1. Organização da aplicação
 
-Desenvolvemos a aplicação em C (GNU99) para execução no Linux do HPS ARM Cortex-A9. A lógica não desenha diretamente na memória de vídeo: transforma o estado do jogo em comandos da ISA e utiliza a API Assembly. Mantivemos o MMIO encapsulado no driver Assembly.
+A aplicação é implementada em C (GNU99) para execução no Linux do HPS ARM Cortex-A9. A lógica transforma o estado do jogo em comandos da ISA e utiliza a API Assembly. O acesso MMIO fica encapsulado no driver Assembly.
 
 | Módulo | Responsabilidade |
 |---|---|
@@ -206,7 +206,7 @@ O monitor admite os modos normal, serial e stream, além de off. Em modo serial,
 
 ## 4. Metodologia dos experimentos físicos
 
-Reunimos as evidências experimentais em [resultados/software](../docs/resultados/software/). Os dados de FPS e latência foram coletados antes da ampliação da STAR; a validação da STAR ampliada ocorreu depois, com custo de 60. A v08 aumenta o custo para 90; ainda não há uma nova coleta identificada especificamente com essa configuração. Resultados recentes em pausa não substituem um ensaio completo em partida.
+As evidências experimentais estão reunidas em [resultados/software](../docs/resultados/software/). Os dados de FPS e latência foram coletados antes da ampliação da STAR; a validação da STAR ampliada ocorreu depois, com custo de 60. A v08 aumenta o custo para 90; ainda não há uma nova coleta identificada especificamente com essa configuração. Resultados recentes em pausa não substituem um ensaio completo em partida.
 
 ### 4.1 FPS e carga gráfica
 
@@ -228,7 +228,7 @@ O menu registrou 59,5 FPS de média recente; o tutorial 54,3 (queda de 8,7%), co
 
 ### 4.2 Latência dos dispositivos de entrada
 
-Utilizamos o relógio monotônico (`CLOCK_MONOTONIC`) para medir os intervalos. A interface evdev segue a documentação do kernel Linux. T0 evento evdev, T1 leitura C, T2 ação da lógica, T3 fim dos envios, T4 DONE observado. Total = T4 − T0. Troca de arma é medida apenas até a lógica. Não mede acionamento elétrico nem aparecimento do pixel. Filtro: `tela_origem == PARTIDA`, `resultado == DONE`, agrupamento WASD. Eventos sem ação não entram nas estatísticas de DONE.
+O relógio monotônico (`CLOCK_MONOTONIC`) fornece a referência para a medição dos intervalos. A interface evdev segue a documentação do kernel Linux. T0 evento evdev, T1 leitura C, T2 ação da lógica, T3 fim dos envios, T4 DONE observado. Total = T4 − T0. Troca de arma é medida apenas até a lógica. Não mede acionamento elétrico nem aparecimento do pixel. Filtro: `tela_origem == PARTIDA`, `resultado == DONE`, agrupamento WASD. Eventos sem ação não entram nas estatísticas de DONE.
 
 | Teste | Ação | N | Média (ms) | Mín. | Máx. | >100 ms |
 |---|---|---:|---:|---:|---:|---:|
@@ -279,7 +279,7 @@ No A, quatro verdes 2→0, uma vermelha 12→6. No B, quatro vespas 6→0, três
 | 1 | 42 | 5/5 | 2/2 | 4/2 | 1/0 | 0/0 | 0/0 |
 | 2 | 66 | 8/4 | 6/6 | 2/4 | 2/1 | 4/0 | 0/1 |
 
-Na segunda coleta, os verdes tiveram 45 sorteios (H3/E3), as vespas 15 (H3/E2) e as vermelhas seis (H2/E1). Os 14 itens sorteados correspondem a dez gerados e quatro bloqueados. Dos dez gerados, seis foram coletados, três expiraram e um permaneceu ativo. Foram registrados HP 2→4 e HP 5→7. No último caso, o efeito restante de 0,7 s foi preservado pela coleta de vida. As amostras descrevem esses cenários, com tamanho insuficiente para validar estatisticamente as probabilidades. O código mantém o temporizador de Infinity Energy e o uso de disparos sem custo durante sua atividade. Registramos também o Infinity Energy ativo em vídeo. As gravações de gameplay estão na [galeria de vídeos](../media/videos/README.md); os arquivos CSV e as capturas detalham o ciclo dos itens.
+Na segunda coleta, os verdes tiveram 45 sorteios (H3/E3), as vespas 15 (H3/E2) e as vermelhas seis (H2/E1). Os 14 itens sorteados correspondem a dez gerados e quatro bloqueados. Dos dez gerados, seis foram coletados, três expiraram e um permaneceu ativo. Foram registrados HP 2→4 e HP 5→7. No último caso, o efeito restante de 0,7 s foi preservado pela coleta de vida. As amostras descrevem esses cenários, com tamanho insuficiente para validar estatisticamente as probabilidades. O código mantém o temporizador de Infinity Energy e o uso de disparos sem custo durante sua atividade. O efeito Infinity Energy ativo também aparece no registro em vídeo. As gravações de gameplay estão na [galeria de vídeos](../media/videos/README.md); os arquivos CSV e as capturas detalham o ciclo dos itens.
 
 ![Power-ups, 66 sorteios](../docs/resultados/software/08_powerups_66_sorteios.png)
 
@@ -296,7 +296,7 @@ O script `sh tests/rodar.sh` compila os testes com GNU99, `-Wall -Wextra -Werror
 | Dano individual e de agrupamento | Validado fisicamente na versão STAR ampliada |
 | Latência ≤100 ms | Mouse parcial atendido; teclado parcial não atendido em 13 amostras; USB→VGA não medido |
 | Entradas simultâneas | Sem ensaio documentado específico |
-| Infinity Energy | Registramos a ativação em vídeo; não medimos isoladamente todas as etapas |
+| Infinity Energy | Ativação registrada em vídeo, sem medição isolada de todas as etapas |
 | Utilização CPU HPS | Não avaliada experimentalmente |
 | Acelerômetro | Dispensado conforme orientação do professor. Controles por teclado e mouse. |
 | Paleta programável | Conversão RGB332 fixa. Carga dinâmica de paleta e padrões não implementada. |
