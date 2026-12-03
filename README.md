@@ -2,21 +2,21 @@
 
 *Jogo de defesa em arena com aplicação C, driver Assembly ARM e coprocessador gráfico em FPGA.*
 
-**Universidade Estadual de Feira de Santana — UEFS**
+**Universidade Estadual de Feira de Santana (UEFS)**
 
-Departamento de Tecnologia — Área de Eletrônica
+Departamento de Tecnologia: Área de Eletrônica
 
-**Curso** — Bacharelado em Engenharia de Computação  
-**Disciplina** — TEC499 — MI Sistemas Digitais  
-**Docente** — Angelo Duarte  
-**Etapa** — Problema 3 — 2026.2  
-**Equipe** — Grupo 04
+**Curso**: Bacharelado em Engenharia de Computação  
+**Disciplina**: TEC499 (MI Sistemas Digitais)  
+**Docente**: Angelo Duarte  
+**Etapa**: Problema 3 (2026.2)  
+**Equipe**: Grupo 04
 
-**Discentes**
+**Autores (Grupo 04)**
 
-- Bruna de Almeida Nascimento
-- Carlos Daniel da Silva Jesus
-- Diego Mercês Almeida
+- [Nome completo do integrante 1]
+- [Nome completo do integrante 2]
+- [Nome completo do integrante 3]
 
 ## Apresentação
 
@@ -39,24 +39,47 @@ O trabalho integra três responsabilidades. A aplicação C mantém as regras e 
 | Controles | Teclado USB e mouse USB, conforme escopo orientado pelo professor |
 | Recursos do jogo | Cinco ondas, três dificuldades, quatro armas, pontuação e coletáveis |
 
+## Demonstração do projeto
+
+![Bancada com a DE1-SoC, teclado e mouse](media/fotos/de1_soc_teclado_mouse.jpeg)
+
+*Bancada utilizada nos experimentos físicos do Bee Defense.*
+
+![Tela inicial do jogo no monitor VGA](media/fotos/tela_inicial.jpeg)
+
+*Tela inicial registrada durante a execução na placa.*
+
+### Gameplay
+
+| Demonstração | Registro |
+|---|---|
+| LIGHT | [Vídeo do modo LIGHT](https://github.com/user-attachments/assets/7cf9c1b6-2515-47ce-aa78-c1ce3653766e) |
+| NORMAL | [Vídeo do modo NORMAL](https://github.com/user-attachments/assets/94093d4d-33eb-4b25-8ef2-79472b618312) |
+| NIGHTMARE | [Vídeo do modo NIGHTMARE](https://github.com/user-attachments/assets/8d5dd6fa-67b2-41cf-85bc-d26515e1ad19) |
+| HOW TO PLAY | [Vídeo do tutorial](https://github.com/user-attachments/assets/0c779b07-998d-413a-96ad-4bbd449e2aca) |
+| STAR | [Vídeo da correção do dano em área](https://github.com/user-attachments/assets/7de86bf6-b291-45f7-9cd3-94e4f2f6a029) |
+
+https://github.com/user-attachments/assets/8d5dd6fa-67b2-41cf-85bc-d26515e1ad19
+
+*Demonstração do modo NIGHTMARE.*
+
+As cinco gravações estão reunidas na [galeria de vídeos](media/videos/README.md). O [atlas dos 64 padrões](media/fotos/sprites/atlas_64_sprites.png) reúne os elementos gráficos armazenados na ROM de sprites.
+
 ## Sumário
 
 - [Manual do sistema](#1-manual-do-sistema)
   - [Definição do problema](#11-definição-do-problema)
-  - [Objetivos do projeto](#111-objetivos-do-projeto)
-  - [Evolução do Problema 2 para o Problema 3](#112-evolução-do-problema-2-para-o-problema-3)
   - [Escopo e dinâmica do jogo](#12-escopo-e-dinâmica-do-jogo)
   - [Arquitetura e fluxo de dados](#13-arquitetura-e-fluxo-de-dados)
-  - [Fundamentação teórica](#131-fundamentação-teórica)
+  - [Fundamentação das decisões](#131-fundamentação-das-decisões)
   - [Aplicação e uso efetivo dos módulos](#14-aplicação-e-uso-efetivo-dos-módulos)
-  - [Execução sequencial e ausência de mutex](#141-execução-sequencial-e-ausência-de-mutex)
   - [Hardware e recursos gráficos](#15-hardware-e-recursos-gráficos)
   - [Testes e validação](#16-testes-e-validação)
   - [Resultados e análise](#17-resultados-e-análise)
   - [Limitações da entrega](#18-limitações-da-entrega)
   - [Melhorias possíveis](#19-melhorias-possíveis)
 - [Manual do usuário](#2-manual-do-usuário)
-- [Referências e evidências](#3-referências-e-evidências)
+- [Referências](#3-referências)
 
 ## Documentação de apoio
 
@@ -68,7 +91,8 @@ O trabalho integra três responsabilidades. A aplicação C mantém as regras e 
 | [Evidências de software](docs/resultados/software/) | Capturas, gráficos e dados CSV |
 | [Evidências de hardware](docs/resultados/hardware/) | Capturas de recursos e compilação |
 | [Relatórios Quartus](src/output_files/) | Relatórios originais e bitstream fornecido |
-| [Relatório do PBL 2](https://github.com/brunyiz/Problema-03-Sistemas-Digitais-20262/blob/986eea0/docs/historico/pbl02/README.md) | Documentação da etapa anterior, preservada no histórico do Git |
+| [Histórico do desenvolvimento](docs/historico/) | Notas e documentação das revisões anteriores |
+| [Galeria de vídeos](media/videos/README.md) | Demonstrações do jogo e dos testes |
 
 ## 1. Manual do sistema
 
@@ -79,40 +103,6 @@ O coprocessador gráfico desenvolvido nas etapas anteriores recebia instruções
 A jogadora movimenta uma abelha por uma arena, mira e dispara contra inimigos distribuídos em ondas, administra vida e energia e acumula pontos. A solução oferece menu, escolha de dificuldade, tutorial, pausa, reinício e tela final. O sistema utiliza teclado e mouse. Conforme orientação do professor informada pela equipe, o acelerômetro não integra a solução.
 
 O sistema herda a ISA e as unidades gráficas do Problema 2. Sua integração exige atenção à compatibilidade das instruções, ao limite de 32 identificadores de sprites, ao sincronismo entre o HPS e a FPGA e ao tempo de processamento das entradas e dos comandos. A versão v08 utiliza também extensões documentadas na ISA do pacote. Os opcodes 1–6 mantêm os formatos básicos da etapa anterior. A v08 acrescenta comandos e campos para padrões e slots, e atualiza a posição de sprite diretamente após limitar as coordenadas. A regressão completa com a versão entregue no PBL 2 permanece sem resultado registrado.
-
-#### 1.1.1 Objetivos do projeto
-
-O objetivo geral é utilizar o coprocessador gráfico desenvolvido nas etapas anteriores como parte de um jogo interativo completo na DE1-SoC. A aplicação deve transformar entradas de teclado e mouse em alterações do estado da partida e em comandos executados pela FPGA, mantendo a geração contínua do vídeo.
-
-Na implementação do Bee Defense, esse objetivo se desdobra em:
-
-- Organizar as regras em C, separando o estado da partida das rotinas de apresentação e do acesso ao hardware.
-- Integrar o teclado e o mouse ao controle de movimento, mira, armas, menus e pausa.
-- Construir uma partida com cinco ondas, dificuldades, combate, pontuação, coletáveis e condições de vitória e derrota.
-- Utilizar os recursos gráficos em funções observáveis: background e SCROLL no cenário, sprites em personagens e interface, retângulos em elementos de tela e triângulos na STAR.
-- Centralizar no driver Assembly ARM o acesso MMIO e a comunicação com o coprocessador, documentando os formatos herdados da ISA e as extensões efetivamente utilizadas.
-- Relacionar os testes e as medições às exigências de atualização da lógica, resposta às entradas e funcionamento dos blocos gráficos, distinguindo os resultados disponíveis das validações pendentes.
-
-Esses objetivos descrevem a finalidade da integração. Os resultados e as limitações de cada aspecto são apresentados nas seções de testes, análise e limitações da entrega.
-
-#### 1.1.2 Evolução do Problema 2 para o Problema 3
-
-O Problema 2 concentrou-se na construção e no acionamento do coprocessador por instruções. O Problema 3 utiliza essa infraestrutura em uma aplicação cujo estado muda continuamente em função das entradas, dos temporizadores e das colisões. A comparação abaixo utiliza o [relatório do PBL 2 preservado no histórico do Git](https://github.com/brunyiz/Problema-03-Sistemas-Digitais-20262/blob/986eea0/docs/historico/pbl02/README.md) como registro da etapa anterior e os fontes desta revisão para descrever a entrega atual.
-
-| Aspecto | Registro do Problema 2 | Implementação do Problema 3 |
-|---|---|---|
-| Aplicação no ARM | Menu de demonstração pelo terminal, com envio de comandos gráficos escolhidos pelo usuário. | Jogo em C com laço de atualização, entidades, combate, menus e encerramento da partida. |
-| Entradas e interação | Parâmetros fornecidos pelo menu de demonstração. | Eventos evdev de teclado e mouse controlam deslocamento, mira, disparos, seleção de armas e transições de tela. |
-| Organização do software | Menu e driver distribuídos entre arquivos C e Assembly. | Módulos separados para regras, entradas, telas, partida, utilitários, comunicação gráfica e monitoramento. |
-| Driver | Inicialização, esperas e envio ainda estavam em C, com rotinas de empacotamento e acesso MMIO em Assembly. | `gpu_driver_arm.S` implementa o mapeamento e o protocolo MMIO. A aplicação C chama essa interface e também monta algumas palavras de comandos nas camadas gráficas. |
-| Atualização de sprites | Movimento em malha fechada de aproximadamente um pixel por passo, com demora e bloqueio da fila relatados na entrega anterior. | A UC limita X e Y pelo datapath e grava a posição de destino, sem percorrer os pixels intermediários. O jogo calcula o movimento das entidades em C. |
-| ULA e banco de registradores | O relatório descrevia comparações de posição e armazenamento temporário dos vértices, com integração questionada na avaliação. | A ULA compartilhada participa da limitação das coordenadas de SPRITE. O banco mantém operandos de polígonos e registradores acessíveis pelas extensões aritméticas. O jogo não utiliza essas extensões aritméticas em seu fluxo principal. |
-| Representação gráfica | Demonstração de tiles, sprites, retângulos, triângulos e scroll. | Esses recursos compõem cenário, câmera, personagens, tiros, HUD, menus e efeito STAR. A seleção de padrões permite alternar imagens de personagens e projéteis. |
-| Estado e progressão | A demonstração era orientada ao envio de instruções individuais. | `Jogo` mantém vida, energia, dificuldade, ondas, entidades e temporizadores. Pausa preserva a partida e reinício restaura seu estado inicial. |
-| Sincronização | O relatório anterior descrevia VSYNC associado ao pulso de início de VBlank, sem unidade dedicada de controle de quadro. | A revisão possui `unidade_controle_quadro.v`. A aplicação inicia o quadro com VSYNC e envia as alterações em sequência. A cena completa não possui atualização atômica por troca de framebuffer. |
-| Evidências | A entrega anterior registrava observações na placa e a demora do movimento de sprites. | O pacote atual reúne testbenches, registros de atualização da aplicação, latência e combate, além de relatórios Quartus de recursos e timing. A existência desses arquivos não equivale à aprovação de todos os testes. |
-
-Os formatos básicos dos opcodes 1–6 permanecem como referência herdada. A revisão atual também possui extensões de comandos e campos e altera o comportamento de posicionamento de sprites. Portanto, a preservação dos formatos e a compatibilidade comportamental completa são questões distintas. O relatório identifica essas diferenças, e a regressão completa contra a entrega do PBL 2 permanece sem resultado registrado.
 
 ### 1.2 Escopo e dinâmica do jogo
 
@@ -212,73 +202,19 @@ O HPS obtém os eventos dos dispositivos pelo Linux. O programa atualiza o estad
 
 O protocolo distingue aceitação e conclusão. ACK confirma a entrada da palavra na fila. DONE indica que a fila e o executor estão ociosos. VSYNC aguarda o início de VBlank e fornece uma referência para o início do quadro da aplicação. O diagnóstico mede o tempo entre a observação dessa conclusão e o fim dos envios. A comparação com 1,44 ms representa um orçamento nominal de VBlank. O software não observa diretamente a fase física da VGA.
 
-#### 1.3.1 Fundamentação teórica
+#### 1.3.1 Fundamentação das decisões
 
-A arquitetura do Bee Defense relaciona conceitos de sistemas digitais e programação de sistemas às tarefas executadas durante uma partida. Os conceitos abaixo explicam a divisão entre ARM e FPGA, a execução das instruções e a organização da atualização da cena.
+**Máquina de estados.** Um sistema interativo precisa associar cada entrada ao contexto em que ela ocorre. Um clique no menu seleciona uma opção, enquanto um clique na partida dispara uma arma. A aplicação organiza esses comportamentos em laços e funções de tela. Menu, seleção de dificuldade, tutorial, partida, pausa e fim representam estados observáveis. A implementação utiliza funções e retornos para conduzir transições. O diagrama de estados da seção seguinte relaciona esses estados às ações de menu e aos resultados da partida.
 
-##### Integração entre processador e lógica programável
+**Busca passiva e sincronização.** O jogo produz comandos conforme entradas e colisões. Por isso o HPS fornece as palavras à FPGA durante a execução, e a FIFO absorve temporariamente comandos pendentes. Sua profundidade de oito palavras é uma escolha da arquitetura herdada. A taxa de chegada, a ocupação e a duração das esperas ainda precisam ser medidas para fundamentar quantitativamente essa escolha. O protocolo pressupõe que o comando permaneça estável até o ACK. READY indica espaço, BUSY indica atividade e DONE indica que a fila e o executor estão ociosos. VSYNC aguarda o próximo início de VBlank, sem garantir sozinho que todas as atualizações de uma cena sejam atômicas.
 
-Em um sistema com CPU e FPGA, o software executa algoritmos e mantém estruturas de dados, enquanto circuitos dedicados realizam funções descritas em hardware. No Bee Defense, o ARM executa colisões, progressão das ondas, temporizadores e decisões de interface. A FPGA mantém os motores gráficos e a temporização VGA. A geração de vídeo prossegue enquanto o programa lê entradas ou calcula o próximo estado da partida, pois os circuitos continuam operando a cada ciclo de clock.
+**Controle, datapath e ISA.** A organização em unidades de controle, caminhos de dados e instruções segue conceitos de arquitetura discutidos por Patterson e Hennessy (2016), especialmente a interface entre hardware e software, a representação de instruções e a organização do processador. O coprocessador utiliza uma ISA gráfica própria, distinta da ISA ARM. A unidade de controle decodifica as instruções e seleciona operações e escritas no datapath. Na revisão v08, a ULA é compartilhada pelo limite de coordenadas e pelas extensões aritméticas da ISA. O banco separa registradores visíveis e posições internas de montagem de polígonos. O percurso desses dados e sua utilização na partida são detalhados na seção de hardware.
 
-##### MMIO e driver Assembly ARM
+Na ISA herdada, uma palavra possui 32 bits, com quatro bits de opcode. Retângulos ocupam duas palavras e triângulos três. Os bits de etapa distinguem os pontos e permitem validar sua ordem, enquanto a UC guarda os operandos intermediários. A documentação pública do PBL 2 e a especificação separada divergem sobre o estado de implementação de VSYNC. Essa divergência é uma limitação da referência histórica para os testes de compatibilidade.
 
-MMIO associa registradores de um periférico a endereços acessíveis pelo processador. O driver mapeia a região física da ponte HPS–FPGA e usa os registradores COMMAND, REQUEST e STATUS para transmitir palavras e consultar o receptor. No projeto, esses registradores estão nos deslocamentos `0x00`, `0x10` e `0x20` da base `0xFF200000`. As rotinas de [gpu_driver_arm.S](software/gpu_driver_arm.S) realizam o acesso e as esperas do protocolo. As barreiras de memória ordenam os acessos ao periférico conforme as necessidades da comunicação.
-
-##### ISA e instruções de múltiplas palavras
-
-Uma ISA define as operações reconhecidas e a interpretação dos campos de cada instrução. A ISA gráfica utiliza palavras de 32 bits, com opcode em `[31:28]`. Os demais campos representam coordenadas, cor, identificadores e atributos. A largura de cada campo limita os valores representáveis e deve coincidir entre o empacotamento no ARM e a decodificação na FPGA.
-
-Retângulos recebem dois pontos e triângulos recebem três. Como uma única palavra não transporta todos os operandos desses comandos no formato adotado, eles ocupam duas e três palavras, respectivamente. Os bits de etapa identificam o ponto transmitido. A UC valida a sequência e o banco guarda os operandos intermediários até completar a primitiva. Essa montagem é utilizada pelo efeito STAR, cujos dois triângulos são enviados pela apresentação a partir da geometria calculada pela aplicação. Os campos e as extensões desta revisão estão na [especificação da ISA](docs/isa/ISA.md).
-
-##### Máquinas de estados, controle e datapath
-
-Uma máquina de estados representa a sequência de situações e transições de um sistema. No software, menu, seleção de dificuldade, tutorial, partida, pausa e fim são organizados por funções e seus retornos. Assim, um clique seleciona uma opção quando o menu está ativo e produz um disparo durante a partida.
-
-No hardware, a unidade de controle determina quando capturar operandos, selecionar operações e efetivar escritas. O datapath reúne os elementos que armazenam e transformam esses dados. Em [unidade_controle.v](src/unidade_controle.v), os estados `SPR_X`, `SPR_Y` e `SPR_COMMIT` coordenam a limitação das coordenadas e a atualização de um sprite. O [datapath_grafico.v](src/datapath_grafico.v) utiliza a ULA compartilhada para comparar as coordenadas com os limites de posição. A posição limitada é então enviada ao motor de sprites.
-
-O banco também armazena os pontos recebidos nas instruções de polígonos. As extensões LOADI, ALU e SPRITER disponibilizam operações com registradores, mas não participam do fluxo principal da partida. Seu suporte no RTL é descrito separadamente do uso efetivo pelo jogo.
-
-##### FIFO, handshake e travessia entre clocks
-
-Uma FIFO conserva a ordem de entrada dos dados e desacopla temporariamente o produtor de comandos do executor. A fila de oito palavras recebe instruções do ARM e as entrega ao fluxo de execução na FPGA. A busca é passiva: o ARM produz os comandos conforme o estado da partida, e a GPU os recebe pela fila, sem buscar um programa em uma ROM de instruções com contador de programa. Essa capacidade é herdada da arquitetura. Sua adequação quantitativa à carga do jogo depende de medições de ocupação e de espera.
-
-O protocolo diferencia aceitação de conclusão. O driver mantém a palavra estável, alterna REQUEST e aguarda o ACK correspondente. ACK confirma a captura. READY indica espaço disponível, BUSY informa atividade e DONE indica fila e executor ociosos. Essa distinção impede interpretar uma palavra aceita como uma operação gráfica já concluída.
-
-A integração possui domínios de 50 MHz e 25 MHz. Os sinais de controle atravessam sincronizadores, e a estabilidade da palavra até a confirmação faz parte do contrato da transferência. A FIFO desta revisão opera em um único domínio de clock. Ela não é uma FIFO assíncrona com ponteiros Gray. A implementação da recepção está em [fila_comandos.v](src/fila_comandos.v), e a integração dos sinais está em [DE1_SOC_golden_top.v](src/DE1_SOC_golden_top.v).
-
-##### VGA, VBlank e atualização da cena
-
-A VGA utiliza contadores de posição e sinais de sincronização horizontal e vertical. O circuito representa uma imagem ativa de 640 × 480, com coordenadas lógicas de 320 × 240 ampliadas por dois. Durante o apagamento vertical, ou VBlank, o monitor está fora da região ativa do quadro. A instrução VSYNC aguarda o próximo início desse intervalo e fornece uma referência para os envios da aplicação.
-
-O software envia SCROLL antes das alterações de sprites para manter uma referência comum entre câmera e entidades. Entretanto, os comandos são executados sequencialmente. Começar após VSYNC não garante que todos terminem dentro do VBlank. O projeto compõe as camadas durante a varredura e não possui dois framebuffers completos alternados por quadro. A duração dos envios e a estabilidade visual precisam ser analisadas conforme as evidências disponíveis.
-
-##### Composição, cor e rasterização
-
-O compositor seleciona pixels segundo a prioridade sprites, polígonos e background. Os padrões dos sprites ficam em ROM, e atributos como posição, visibilidade e espelhamento determinam sua apresentação. A separação entre padrão e instância permite reutilizar imagens em vários personagens e trocar o desenho utilizado por um mesmo ID.
-
-RGB332 utiliza três bits de vermelho, três de verde e dois de azul, armazenando uma cor em oito bits. Nesta revisão, o bloco de saída expande esses campos para os sinais RGB. Apesar do nome `ram_paleta.v`, essa conversão não constitui uma paleta de cores programável por comandos do jogo.
-
-Para um triângulo, uma função de borda avalia a posição de um pixel em relação à reta orientada de cada lado. A combinação dos sinais determina sua inclusão, fundamento associado ao trabalho de Pineda (1988). O [rasterizador_poligonos.v](src/rasterizador_poligonos.v) avalia essas expressões com aritmética com sinal. No Bee Defense, os triângulos representam a STAR, e a aplicação utiliza a mesma geometria como referência para a área de dano.
-
-##### Concorrência e exclusão mútua
-
-Threads de um processo podem acessar a mesma memória. Quando acessos simultâneos incluem escritas, é necessário coordená-los para evitar leituras inconsistentes ou perda de atualizações. Um mutex permite restringir o acesso a uma região compartilhada a uma thread por vez.
-
-A aplicação atual utiliza uma única thread e executa leitura de entradas, regras e envio de comandos em sequência. Por isso, não utiliza mutex para as estruturas `Entrada` e `Jogo`. A FPGA opera em paralelo com o ARM, mas essa comunicação é coordenada pelo protocolo MMIO e pela FIFO. A justificativa e as consequências dessa organização são detalhadas na seção seguinte.
+**Rasterização e representação de cor.** Uma função de borda compara a posição de um pixel com uma reta orientada entre vértices. Os sinais das três funções permitem determinar a inclusão no triângulo, princípio descrito por Pineda (1988). O rasterizador avalia expressões de borda a partir das diferenças entre posição do pixel e vértices, com aritmética com sinal. A cor RGB332 reserva três bits para vermelho, três para verde e dois para azul, reduzindo o armazenamento de cada pixel para um byte. A conversão para os sinais RGB de saída é realizada pelo hardware.
 
 ### 1.4 Aplicação e uso efetivo dos módulos
-
-#### 1.4.1 Execução sequencial e ausência de mutex
-
-O programa não cria threads com `pthread_create` e não utiliza mutex. Na partida, uma única thread chama `hw_quadro_iniciar`, recolhe as entradas com `in_drenar`, processa as regras e envia as alterações gráficas. Os menus também tratam entradas e apresentação sequencialmente. As estruturas de estado são acessadas por esse fluxo de execução, sem concorrência entre threads da aplicação.
-
-Essa organização evita a necessidade de exclusão mútua sobre `Entrada` e `Jogo`: não há uma thread de entrada escrevendo nessas estruturas ao mesmo tempo que outra executa a partida. A geração contínua de VGA é realizada pelo circuito na FPGA. O protocolo de requisição, confirmação e estado coordena a passagem dos comandos do ARM para esse circuito.
-
-As leituras dos dispositivos usam `O_NONBLOCK`. Quando os eventos disponíveis terminam, a função retorna e permite continuar o quadro. Os eventos aguardam nas filas do Linux até a leitura pela aplicação. Isso não elimina a dependência temporal do laço: enquanto a thread principal espera o coprocessador ou processa a cena, ela não recolhe novos eventos. Leituras não bloqueantes evitam esperar por um novo evento, mas não garantem, por si só, resposta em até 100 ms.
-
-A cadência de três quadros para um passo da câmera também participa do intervalo entre a tecla e o deslocamento observado. Os picos registrados nas medições de WASD não permitem atribuir sua causa exclusivamente à ausência de uma thread de entrada. A análise exige separar o instante do evento, sua leitura, a aplicação do movimento e a conclusão dos comandos associados.
-
-Uma possível evolução é dedicar uma thread à leitura dos dispositivos e transferir uma cópia consistente das entradas para a principal, com mutex protegendo apenas essa troca. Nesse caso, seria necessário preservar teclas mantidas, cliques e pedidos de pausa, além de coordenar o encerramento e o monitoramento. Essa alteração não integra a entrega descrita e seu efeito na latência dependeria de comparação experimental. O envio de comandos permaneceria concentrado na thread principal para preservar sua ordem.
 
 #### Estado da partida e leitura de entradas
 
@@ -415,17 +351,17 @@ flowchart LR
 
 #### Síntese e temporização disponíveis
 
-Os relatórios fornecidos são da compilação de 26/11/2026 no Quartus Prime Lite 25.1std.0, build 1129. O Fitter informa 6.646 ALMs necessários, 7.356 ALMs no placement final, 7.004 registradores, 239 M10K e 6 DSP. ALMs necessários e ALMs no placement correspondem a métricas distintas do Fitter. A memória útil é de 1.896.064 bits, e o armazenamento físico utiliza 2.447.360 bits, influenciado pela granularidade dos blocos.
+Os relatórios registrados são da compilação de 26/11/2026 no Quartus Prime Lite 25.1std.0, build 1129. O Fitter informa 6.646 ALMs necessários, 7.356 ALMs no placement final, 7.004 registradores, 239 M10K e 6 DSP. ALMs necessários e ALMs no placement correspondem a métricas distintas do Fitter. A memória útil é de 1.896.064 bits, e o armazenamento físico utiliza 2.447.360 bits, influenciado pela granularidade dos blocos.
 
 No modelo Slow 1100 mV 85 °C, CLOCK_50 apresenta Fmax 62,55 MHz e setup slack +4,013 ns. O clock de vídeo apresenta Fmax 45,91 MHz e setup slack +7,131 ns. O relatório também lista clocks e caminhos sem restrições, incluindo interfaces HPS. Por isso, esses valores demonstram margem nos clocks citados e exigem análise adicional para concluir sobre o sistema inteiro. A identificação dos pontos inicial e final do caminho crítico permanece pendente na análise consolidada.
 
 ![Utilização do FPGA no Fitter](docs/resultados/hardware/01_fitter_summary.png)
 
-Figura — Utilização de recursos na compilação fornecida pela equipe. A análise completa, os slacks de hold/recovery/removal e os links para relatórios estão em [Hardware e testes](src/README.md#6-resultados-de-compilação-no-quartus).
+Figura: Utilização de recursos na compilação de 26/11/2026. A análise completa, os slacks de hold/recovery/removal e os links para relatórios estão em [Hardware e testes](src/README.md#6-resultados-de-compilação-no-quartus).
 
 O projeto utiliza a placa DE1-SoC e uma FPGA Cyclone V, com vídeo configurado para 640 × 480 e coordenadas lógicas de 320 × 240. O cenário utiliza tiles e scroll. Os sprites representam abelha, inimigos, tiros e elementos do HUD. Polígonos são utilizados em elementos da interface e no efeito de impacto. A conversão de cor utiliza RGB332. As imagens e os padrões são disponibilizados em arquivos MIF no projeto Quartus.
 
-A busca de comandos é passiva. O HPS fornece palavras pela interface MMIO, uma FIFO de oito palavras as encaminha ao registrador de instrução e a unidade de controle dirige o datapath e os motores gráficos. O controlador de quadro acompanha VBlank. O projeto e os relatórios fornecidos identificam o dispositivo Cyclone V 5CSEMA5F31C6 e a compilação Quartus de novembro. A revisão física da placa permanece sem registro nas evidências.
+A busca de comandos é passiva. O HPS fornece palavras pela interface MMIO, uma FIFO de oito palavras as encaminha ao registrador de instrução e a unidade de controle dirige o datapath e os motores gráficos. O controlador de quadro acompanha VBlank. O projeto e os relatórios registrados identificam o dispositivo Cyclone V 5CSEMA5F31C6 e a compilação Quartus de novembro. A revisão física da placa permanece sem registro nas evidências.
 
 ### 1.6 Testes e validação
 
@@ -448,32 +384,32 @@ O monitor admite os modos normal, serial e stream, além de off. Em modo serial,
 
 ### 1.7 Resultados e análise
 
-O README de software da v08 apresenta 496 janelas de aproximadamente um segundo coletadas em versões anteriores à ampliação da STAR. As médias informadas foram 59,517 atualizações/s em LIGHT, 59,524 em NORMAL e 59,524 em NIGHTMARE. Nenhuma janela ficou abaixo de 30/s. A medição conta quadros da aplicação e não mede fisicamente a frequência VGA. As alterações posteriores, incluindo o custo de energia 90, exigem nova coleta para validar a versão final.
+Registramos 496 janelas de aproximadamente um segundo coletadas em versões anteriores à ampliação da STAR. As médias obtidas foram 59,517 atualizações/s em LIGHT, 59,524 em NORMAL e 59,524 em NIGHTMARE. Nenhuma janela ficou abaixo de 30/s. A medição conta quadros da aplicação e não mede fisicamente a frequência VGA. As alterações posteriores, incluindo o custo de energia 90, exigem nova coleta para validar a versão final.
 
 ![Taxa de atualização por dificuldade](docs/resultados/software/grafico_fps.png)
 
-Figura 1 — Taxa de atualização registrada pela aplicação nas versões e condições descritas no pacote v08. Dados disponíveis em [LIGHT](docs/resultados/software/fps_light.csv), [NORMAL](docs/resultados/software/fps_normal.csv) e [NIGHTMARE](docs/resultados/software/fps_nightmare.csv).
+Figura 1: Taxa de atualização registrada pela aplicação nas condições experimentais descritas na documentação de software. Dados disponíveis em [LIGHT](docs/resultados/software/fps_light.csv), [NORMAL](docs/resultados/software/fps_normal.csv) e [NIGHTMARE](docs/resultados/software/fps_nightmare.csv).
 
-Nos dois testes de latência descritos no pacote, a medida de WASD entre evento evdev e DONE apresentou máximos de 330,622 ms e 512,113 ms, com 3 de 45 e 10 de 109 amostras acima de 100 ms. Os eventos de mira e disparo listados ficaram abaixo de 100 ms nas amostras consideradas. A medição não inclui o intervalo físico entre a ação no dispositivo e o pixel na tela. O documento aponta a cadência de scroll e a associação de eventos pendentes como hipóteses para os picos de WASD, ainda sem prova causal para todos os casos.
+Nos dois testes de latência, a medida de WASD entre evento evdev e DONE apresentou máximos de 330,622 ms e 512,113 ms, com 3 de 45 e 10 de 109 amostras acima de 100 ms. Os eventos de mira e disparo listados ficaram abaixo de 100 ms nas amostras consideradas. A medição não inclui o intervalo físico entre a ação no dispositivo e o pixel na tela. Identificamos a cadência de scroll e a associação de eventos pendentes como hipóteses para os picos de WASD, ainda sem prova causal para todos os casos.
 
 ![Latência de WASD no segundo teste](docs/resultados/software/grafico_wasd_02.png)
 
-Figura 2 — Amostras de latência de WASD no segundo teste. Dados disponíveis nos arquivos [teste 1](docs/resultados/software/latencia_teste01.csv) e [teste 2](docs/resultados/software/latencia_teste02.csv).
+Figura 2: Amostras de latência de WASD no segundo teste. Dados disponíveis nos arquivos [teste 1](docs/resultados/software/latencia_teste01.csv) e [teste 2](docs/resultados/software/latencia_teste02.csv).
 
 A documentação registra um experimento em que a STAR atingiu sete inimigos e eliminou quatro. As configurações de inimigos diferem entre os ensaios, portanto os números descrevem cenários observados e não uma comparação controlada de desempenho. As imagens e o histórico de impacto registram tipos, dano e pontos observados nos respectivos cenários. A alteração posterior do custo de energia para 90 permanece sem nova coleta identificada.
 
 ![Registro do teste da arma STAR](docs/resultados/software/10_star_corrigida_vespas_vermelhas.png)
 
-Figura 3 — Registro de um teste da STAR com múltiplos alvos, conforme documentação fornecida pela equipe.
+Figura 3: Registro de um teste da STAR com múltiplos alvos, durante os experimentos na DE1-SoC.
 
-Os relatórios Quartus e o bitstream fornecidos acompanham a compilação de 26/11/2026. Os recursos, modelos temporais e caminhos sem restrições estão descritos na seção de hardware e nos relatórios originais. O uso de CPU do HPS e a taxa física VGA permanecem sem medição fornecida.
+Os relatórios Quartus e o bitstream registrados acompanham a compilação de 26/11/2026. Os recursos, modelos temporais e caminhos sem restrições estão descritos na seção de hardware e nos relatórios originais. O uso de CPU do HPS e a taxa física VGA permanecem sem medição experimental.
 
 ### 1.8 Limitações da entrega
 
 - A v08 utiliza extensões da ISA e atualização direta de posição de sprite. A regressão completa da versão entregue no PBL 2 permanece sem resultado registrado.
 - Paleta RGB332 fixa e padrões inicializados por MIF. O carregamento dinâmico desses recursos pela API não está implementado.
-- A latência máxima de 100 ms não foi demonstrada para o teclado nas coletas fornecidas. A resposta física até a VGA não foi medida.
-- Uso de CPU, entradas simultâneas e fluxo completo da revisão final sem ensaio consolidado fornecido.
+- A latência máxima de 100 ms não foi demonstrada para o teclado nas coletas realizadas. A resposta física até a VGA não foi medida.
+- Uso de CPU, entradas simultâneas e fluxo completo da revisão final sem ensaio consolidado.
 - As expectativas da suíte C foram atualizadas. Sua execução em Linux permanece sem resultado registrado.
 
 ### 1.9 Melhorias possíveis
@@ -491,7 +427,7 @@ make
 sudo ./bee_defense
 ```
 
-O pacote informa detecção automática dos dispositivos. Quando necessário, informe os caminhos do mouse e do teclado como argumentos e consulte `/proc/bus/input/devices`. A programação da FPGA e a habilitação da ponte HPS–FPGA dependem do ambiente do laboratório. Os passos específicos de boot e habilitação da ponte utilizados na bancada permanecem pendentes de registro.
+A aplicação detecta automaticamente os dispositivos. Quando necessário, informe os caminhos do mouse e do teclado como argumentos e consulte `/proc/bus/input/devices`. A programação da FPGA e a habilitação da ponte HPS–FPGA dependem do ambiente do laboratório. Os passos específicos de boot e habilitação da ponte utilizados na bancada permanecem pendentes de registro.
 
 ### 2.2 Controles
 
@@ -508,11 +444,11 @@ No menu, selecione PLAY e uma dificuldade. Durante a partida, acompanhe vida, en
 
 ![Menu e diagnóstico da comunicação](docs/resultados/software/01_menu.png)
 
-Figura 4 — Registro do menu e do monitor de diagnóstico fornecido pela equipe. Os campos do monitor auxiliam a interpretar o funcionamento do jogo na bancada.
+Figura 4: Registro do menu e do monitor de diagnóstico registrado na bancada. Os campos do monitor auxiliam a interpretar o funcionamento do jogo na bancada.
 
 ![Tutorial e taxa registrada](docs/resultados/software/02_tutorial_fps.png)
 
-Figura 5 — Tutorial e informações de execução. A leitura da taxa corresponde à instrumentação da aplicação.
+Figura 5: Tutorial e informações de execução. A leitura da taxa corresponde à instrumentação da aplicação.
 
 ### 2.3 Coleta de resultados na placa
 
@@ -524,16 +460,19 @@ sudo env BEE_MONITOR_VIEW=latencia BEE_INPUT_CSV=latencia_normal.csv ./bee_defen
 sudo env BEE_MONITOR_VIEW=isa BEE_TRACE_CSV=comunicacao_normal.csv ./bee_defense
 sudo env BEE_MONITOR_VIEW=combate ./bee_defense
 sudo env BEE_MONITOR_VIEW=powerups ./bee_defense
+sudo env BEE_MONITOR_VIEW=sprites ./bee_defense
 ```
+
+As cinco visualizações estão descritas com capturas na seção [Telas de diagnóstico](software/README.md#31-telas-de-diagnóstico-do-terminal).
 
 As séries de FPS apresentadas foram filtradas para a janela PARTIDA e agrupadas por dificuldade. Menu, pausa e transições possuem identificação própria no monitor. Os registros de latência relacionam eventos às etapas de leitura, processamento, envio e observação de DONE. Amostras sem evento associado ou sem conclusão têm tratamento próprio e não representam latência zero.
 
-O modo `BEE_DIAG=1` também contém instrumentação de taxa da lógica, CPU do processo e maior intervalo entre polling e último envio. CPU é calculada pela variação de CLOCK_PROCESS_CPUTIME_ID dividida pelo tempo monotônico da janela. Os valores efetivamente medidos permanecem ausentes nas evidências fornecidas. A taxa de vídeo de 59,52 Hz é calculada pelas constantes de temporização e representa o valor nominal.
+O modo `BEE_DIAG=1` também contém instrumentação de taxa da lógica, CPU do processo e maior intervalo entre polling e último envio. CPU é calculada pela variação de CLOCK_PROCESS_CPUTIME_ID dividida pelo tempo monotônico da janela. Os valores efetivamente medidos permanecem ausentes nas evidências realizadas. A taxa de vídeo de 59,52 Hz é calculada pelas constantes de temporização e representa o valor nominal.
 
-## 3. Referências e evidências
+## 3. Referências
 
-- UEFS. Problema 3 — 2026.2, MI Sistemas Digitais.
-- Orientações para preparação do relatório, fornecidas pelo professor.
-- Repositório do PBL 2: https://github.com/brunyiz/Co-processador-Grafico-em-FPGA-Problema-02
-- Pacote Bee_Defense_repositorio_v08.zip, especialmente `README.md`, `software/README.md`, `src/README.md`, `docs/isa/ISA.md` e `docs/resultados/`.
-- PINEDA, J. A Parallel Algorithm for Polygon Rasterization. SIGGRAPH, 1988. Referência para as funções de borda utilizadas na fundamentação da rasterização.
+- PATTERSON, David A.; HENNESSY, John L. **Computer Organization and Design ARM Edition: The Hardware/Software Interface**. 1. ed. Morgan Kaufmann, 2016. ISBN 978-0-12-801733-3. [Editora Elsevier](https://shop.elsevier.com/books/computer-organization-and-design-arm-edition/patterson/978-0-12-801733-3).
+- TERASIC. **DE1-SoC User Manual**. Documentação da plataforma DE1-SoC. [Página oficial de manuais e recursos](https://www.terasic.com.tw/cgi-bin/page/archive.pl?CategoryNo=165&Language=English&No=836&PartNo=4).
+- LINUX KERNEL DOCUMENTATION. **Input event codes**. [Documentação da interface de entrada](https://docs.kernel.org/input/event-codes.html).
+- ALTERA. **Quartus Prime Standard Edition User Guide: Timing Analyzer**. [Basic Timing Analysis Flow](https://docs.altera.com/r/docs/683068/18.1/quartus-prime-standard-edition-user-guide-timing-analyzer/basic-timing-analysis-flow).
+- PINEDA, Juan. **A parallel algorithm for polygon rasterization**. In: SIGGRAPH 1988. ACM, 1988. p. 17-20. [DOI: 10.1145/54852.378457](https://doi.org/10.1145/54852.378457).
