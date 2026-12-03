@@ -93,10 +93,10 @@ As cinco gravações estão reunidas na [galeria de vídeos](media/videos/README
 |---|---|
 | [Software e experimentos](software/README.md) | Regras, organização dos módulos, medições de FPS, entradas, combate e coletáveis |
 | [Hardware e testes](src/README.md) | Interface MMIO, memórias, recursos, timing e projeto Quartus |
-| [Especificação da ISA](docs/isa/ISA.md) | Campos, instruções, extensões e STATUS da revisão fornecida |
+| [Especificação da ISA](docs/isa/ISA.md) | Campos, instruções, extensões e STATUS que implementamos nesta revisão |
 | [Evidências de software](docs/resultados/software/) | Capturas, gráficos e dados CSV |
 | [Evidências de hardware](docs/resultados/hardware/) | Capturas de recursos e compilação |
-| [Relatórios Quartus](src/output_files/) | Relatórios originais e bitstream fornecido |
+| [Relatórios Quartus](src/output_files/) | Relatórios de compilação e bitstream do projeto |
 | [Histórico do desenvolvimento](docs/historico/) | Notas e documentação das revisões anteriores |
 | [Galeria de vídeos](media/videos/README.md) | Demonstrações do jogo e dos testes |
 | [Texto do capítulo para o site](docs/TEXTO_SITE_PBL03.md) | Apresentação do Bee Defense com as mesmas definições e limites do relatório técnico |
@@ -107,13 +107,13 @@ As cinco gravações estão reunidas na [galeria de vídeos](media/videos/README
 
 O coprocessador gráfico desenvolvido nas etapas anteriores recebia instruções para controlar elementos gráficos e gerar vídeo VGA. Para formar um console interativo, era necessário integrar esse hardware a uma aplicação que interpretasse entradas, mantivesse o estado de uma partida e atualizasse a cena dentro de um intervalo compatível com a interação humana. O Bee Defense realiza essa integração na DE1-SoC, utilizando o processador ARM sob Linux para as regras do jogo e a FPGA para a execução dos comandos gráficos e a geração de vídeo.
 
-A jogadora movimenta uma abelha por uma arena, mira e dispara contra inimigos distribuídos em ondas, administra vida e energia e acumula pontos. A solução oferece menu, escolha de dificuldade, tutorial, pausa, reinício e tela final. O sistema utiliza teclado e mouse. Conforme orientação do professor informada pela equipe, o acelerômetro não integra a solução.
+A jogadora movimenta uma abelha por uma arena, mira e dispara contra inimigos distribuídos em ondas, administra vida e energia e acumula pontos. Implementamos menu, escolha de dificuldade, tutorial, pausa, reinício e tela final. Utilizamos teclado e mouse como dispositivos de entrada. Conforme orientação do professor, não utilizamos o acelerômetro nesta etapa.
 
-O sistema herda a ISA e as unidades gráficas do Problema 2. Sua integração exige atenção à compatibilidade das instruções, ao limite de 32 identificadores de sprites, ao sincronismo entre o HPS e a FPGA e ao tempo de processamento das entradas e dos comandos. A versão v08 utiliza também extensões documentadas na ISA do pacote. Os opcodes 1–6 mantêm os formatos básicos da etapa anterior. A v08 acrescenta comandos e campos para padrões e slots, e atualiza a posição de sprite diretamente após limitar as coordenadas. A regressão completa com a versão entregue no PBL 2 permanece sem resultado registrado.
+Reutilizamos a ISA e as unidades gráficas do Problema 2 para integrar o jogo ao coprocessador. Organizamos a aplicação considerando o limite de 32 identificadores de sprites, o sincronismo entre HPS e FPGA e o tempo de processamento das entradas e dos comandos. Na versão v08, mantivemos os formatos básicos dos opcodes 1–6 e utilizamos as extensões descritas na especificação da ISA deste repositório. Acrescentamos comandos e campos para padrões e slots e adotamos a atualização direta da posição do sprite após a limitação das coordenadas. Não registramos uma regressão completa contra a versão entregue no PBL 2.
 
 #### 1.1.1 Objetivos do projeto
 
-O objetivo geral é utilizar o coprocessador gráfico desenvolvido nas etapas anteriores como parte de um jogo interativo completo na DE1-SoC. A aplicação deve transformar entradas de teclado e mouse em alterações do estado da partida e em comandos executados pela FPGA, mantendo a geração contínua do vídeo.
+Nosso objetivo geral é utilizar o coprocessador gráfico desenvolvido nas etapas anteriores como parte de um jogo interativo completo na DE1-SoC. Para isso, implementamos uma aplicação que transforma entradas de teclado e mouse em alterações do estado da partida e em comandos executados pela FPGA, mantendo a geração contínua do vídeo.
 
 Na implementação do Bee Defense, esse objetivo se desdobra em:
 
@@ -128,7 +128,7 @@ Esses objetivos descrevem a finalidade da integração. Os resultados e as limit
 
 #### 1.1.2 Evolução do Problema 2 para o Problema 3
 
-O Problema 2 concentrou-se na construção e no acionamento do coprocessador por instruções. O Problema 3 utiliza essa infraestrutura em uma aplicação cujo estado muda continuamente em função das entradas, dos temporizadores e das colisões. A comparação abaixo utiliza o [relatório do PBL 2 preservado no histórico do Git](https://github.com/brunyiz/Problema-03-Sistemas-Digitais-20262/blob/986eea0/docs/historico/pbl02/README.md) como registro da etapa anterior e os fontes desta revisão para descrever a entrega atual.
+No Problema 2, construímos o coprocessador e demonstramos seu acionamento por instruções. No Problema 3, utilizamos essa infraestrutura em uma aplicação cujo estado muda continuamente em função das entradas, dos temporizadores e das colisões. Na comparação abaixo, relacionamos o que descrevemos no [relatório do PBL 2 preservado no histórico do Git](https://github.com/brunyiz/Problema-03-Sistemas-Digitais-20262/blob/986eea0/docs/historico/pbl02/README.md) à implementação que entregamos nesta etapa.
 
 | Aspecto | Registro do Problema 2 | Implementação do Problema 3 |
 |---|---|---|
@@ -141,13 +141,13 @@ O Problema 2 concentrou-se na construção e no acionamento do coprocessador por
 | Representação gráfica | Demonstração de tiles, sprites, retângulos, triângulos e scroll. | Esses recursos compõem cenário, câmera, personagens, tiros, HUD, menus e efeito STAR. A seleção de padrões permite alternar imagens de personagens e projéteis. |
 | Estado e progressão | A demonstração era orientada ao envio de instruções individuais. | `Jogo` mantém vida, energia, dificuldade, ondas, entidades e temporizadores. Pausa preserva a partida e reinício restaura seu estado inicial. |
 | Sincronização | O relatório anterior descrevia VSYNC associado ao pulso de início de VBlank, sem unidade dedicada de controle de quadro. | A revisão possui `unidade_controle_quadro.v`. A aplicação inicia o quadro com VSYNC e envia as alterações em sequência. A cena completa não possui atualização atômica por troca de framebuffer. |
-| Evidências | A entrega anterior registrava observações na placa e a demora do movimento de sprites. | O pacote atual reúne testbenches, registros de atualização da aplicação, latência e combate, além de relatórios Quartus de recursos e timing. A existência desses arquivos não equivale à aprovação de todos os testes. |
+| Evidências | Registramos observações na placa e a demora do movimento de sprites. | Reunimos testbenches, registros de atualização da aplicação, latência e combate, além de relatórios Quartus de recursos e timing. Na seção de testes, distinguimos os cenários implementados dos resultados de execução que registramos. |
 
-Os formatos básicos dos opcodes 1–6 permanecem como referência herdada. A revisão atual também possui extensões de comandos e campos e altera o comportamento de posicionamento de sprites. Portanto, a preservação dos formatos e a compatibilidade comportamental completa são questões distintas. O relatório identifica essas diferenças, e a regressão completa contra a entrega do PBL 2 permanece sem resultado registrado.
+Mantivemos os formatos básicos dos opcodes 1–6 e introduzimos extensões de comandos e campos, além da mudança no posicionamento de sprites. Documentamos essas diferenças porque preservar o formato de uma instrução não comprova, por si só, a compatibilidade de todo o seu comportamento. Não registramos uma regressão completa contra a entrega do PBL 2.
 
 ### 1.2 Escopo e dinâmica do jogo
 
-O Problema 3 solicita a integração entre aplicação C, driver Assembly ARM e coprocessador gráfico na DE1-SoC, com entrada por teclado e mouse, partida com pontuação, progressão, pausa, reinício e fim de jogo. Também estabelece pelo menos 30 atualizações da lógica por segundo e resposta às entradas em até 100 ms. No Bee Defense, essas funções são distribuídas entre os módulos da aplicação descritos a seguir. O acelerômetro foi dispensado conforme a orientação do professor comunicada à equipe.
+O Problema 3 solicita a integração entre aplicação C, driver Assembly ARM e coprocessador gráfico na DE1-SoC, com entrada por teclado e mouse, partida com pontuação, progressão, pausa, reinício e fim de jogo. Também estabelece pelo menos 30 atualizações da lógica por segundo e resposta às entradas em até 100 ms. No Bee Defense, distribuímos essas funções entre os módulos descritos a seguir. Seguimos a orientação do professor de realizar esta etapa sem acelerômetro.
 
 #### Menu, tutorial e início da partida
 
@@ -320,7 +320,7 @@ As verificações disponíveis e seus resultados são apresentados na seção de
 
 #### 1.4.1 Execução sequencial e ausência de mutex
 
-O programa não cria threads com `pthread_create` e não utiliza mutex. Na partida, uma única thread chama `hw_quadro_iniciar`, recolhe as entradas com `in_drenar`, processa as regras e envia as alterações gráficas. Os menus também tratam entradas e apresentação sequencialmente. As estruturas de estado são acessadas por esse fluxo de execução, sem concorrência entre threads da aplicação.
+Organizamos a aplicação em uma única thread, sem criação de threads com `pthread_create` e sem mutex. Na partida, esse fluxo chama `hw_quadro_iniciar`, recolhe as entradas com `in_drenar`, processa as regras e envia as alterações gráficas. Também tratamos as entradas e a apresentação dos menus sequencialmente. Assim, não há acesso concorrente entre threads da aplicação às estruturas de estado.
 
 Essa organização evita a necessidade de exclusão mútua sobre `Entrada` e `Jogo`: não há uma thread de entrada escrevendo nessas estruturas ao mesmo tempo que outra executa a partida. A geração contínua de VGA é realizada pelo circuito na FPGA. O protocolo de requisição, confirmação e estado coordena a passagem dos comandos do ARM para esse circuito.
 
@@ -503,7 +503,7 @@ flowchart LR
 
 #### Síntese e temporização disponíveis
 
-Os relatórios registrados são da compilação de 26/11/2026 no Quartus Prime Lite 25.1std.0, build 1129. O Fitter informa 6.646 ALMs necessários, 7.356 ALMs no placement final, 7.004 registradores, 239 M10K e 6 DSP. ALMs necessários e ALMs no placement correspondem a métricas distintas do Fitter. A memória útil é de 1.896.064 bits, e o armazenamento físico utiliza 2.447.360 bits, influenciado pela granularidade dos blocos.
+Compilamos o projeto em 26/11/2026 no Quartus Prime Lite 25.1std.0, build 1129, e reunimos os relatórios nesta entrega. O Fitter informa 6.646 ALMs necessários, 7.356 ALMs no placement final, 7.004 registradores, 239 M10K e 6 DSP. ALMs necessários e ALMs no placement correspondem a métricas distintas do Fitter. A memória útil é de 1.896.064 bits, e o armazenamento físico utiliza 2.447.360 bits, influenciado pela granularidade dos blocos.
 
 No modelo Slow 1100 mV 85 °C, CLOCK_50 apresenta Fmax 62,55 MHz e setup slack +4,013 ns. O clock de vídeo apresenta Fmax 45,91 MHz e setup slack +7,131 ns. O relatório também lista clocks e caminhos sem restrições, incluindo interfaces HPS. Por isso, esses valores demonstram margem nos clocks citados e exigem análise adicional para concluir sobre o sistema inteiro. A identificação dos pontos inicial e final do caminho crítico permanece pendente na análise consolidada.
 
@@ -526,9 +526,9 @@ A validação combina testbenches RTL, testes C com driver simulado e registros 
 | Execução RTL | Comandos entram pela FIFO e passam por UC, banco, ULA, sprites e rasterizador. O testbench compara saídas e encerra com falha em divergência ou timeout. | `testes/tb_execucao.sv`. O modelo da ROM de sprites limita a cobertura das imagens reais. |
 | Controle de quadro | VGA com dimensões reduzidas alimenta a unidade de quadro, verificando VBlank, contagem contínua e conclusão por pulso. | `testes/tb_quadro.sv`. Essa simulação verifica o protocolo. |
 | Partida na placa | O monitor registra FPS, comunicação, dano por impacto, vida e coletáveis durante a execução. | CSVs, gráficos e capturas em `docs/resultados/software/`. |
-| Síntese e temporização | Quartus sintetiza e ajusta o projeto e produz relatórios por clock e modelo temporal. | Relatórios e SOF em `src/output_files/`, da compilação fornecida. |
+| Síntese e temporização | Quartus sintetiza e ajusta o projeto e produz relatórios por clock e modelo temporal. | Relatórios e SOF da nossa compilação de 26/11/2026 em `src/output_files/`. |
 
-O script `software/tests/rodar.sh` compila os testes da aplicação e do monitor com avisos tratados como erro. O teste de modos utiliza 16 slots de inimigos, dois projéteis inimigos e três projéteis da jogadora em NIGHTMARE, além dos 11 IDs iniciais do HUD e da jogadora. A primeira onda contém 26 verdes, cinco vespas e três vermelhas ao longo da onda. As expectativas foram atualizadas para esses valores. Os testes C utilizam interfaces Linux evdev. O repositório ainda não contém log de execução da suíte atualizada. Os testbenches em `testes/` exercitam execução e controle de quadro, com asserções e timeout. Os logs de execução desses testbenches na revisão atual permanecem indisponíveis.
+Organizamos a execução dos testes da aplicação e do monitor no script `software/tests/rodar.sh`, que compila com avisos tratados como erro. No teste de modos, definimos asserções para verificar a distribuição de 16 slots de inimigos, dois projéteis inimigos e três projéteis da jogadora em NIGHTMARE, além dos 11 IDs iniciais do HUD e da jogadora. Atualizamos as expectativas da primeira onda para 26 verdes, cinco vespas e três vermelhas ao longo da onda. Os testes C utilizam interfaces Linux evdev. Não registramos a execução da suíte atualizada nesta revisão. Também incluímos em `testes/` testbenches de execução e controle de quadro, com asserções e timeout, sem logs de execução desta revisão.
 
 ### Condições de instrumentação
 
@@ -548,13 +548,13 @@ Nos dois testes de latência, a medida de WASD entre evento evdev e DONE apresen
 
 Figura 2: Amostras de latência de WASD no segundo teste. Dados disponíveis nos arquivos [teste 1](docs/resultados/software/latencia_teste01.csv) e [teste 2](docs/resultados/software/latencia_teste02.csv).
 
-A documentação registra um experimento em que a STAR atingiu sete inimigos e eliminou quatro. As configurações de inimigos diferem entre os ensaios, portanto os números descrevem cenários observados e não uma comparação controlada de desempenho. As imagens e o histórico de impacto registram tipos, dano e pontos observados nos respectivos cenários. A alteração posterior do custo de energia para 90 permanece sem nova coleta identificada.
+Em um dos nossos experimentos, a STAR atingiu sete inimigos e eliminou quatro. Utilizamos configurações de inimigos diferentes entre os ensaios, de modo que esses números descrevem os cenários observados e não constituem uma comparação controlada de desempenho. Registramos tipos, dano e pontos nas imagens e no histórico de impacto. Não registramos uma nova coleta após a alteração do custo de energia para 90.
 
 ![Registro do teste da arma STAR](docs/resultados/software/10_star_corrigida_vespas_vermelhas.png)
 
 Figura 3: Registro de um teste da STAR com múltiplos alvos, durante os experimentos na DE1-SoC.
 
-Os relatórios Quartus e o bitstream registrados acompanham a compilação de 26/11/2026. Os recursos, modelos temporais e caminhos sem restrições estão descritos na seção de hardware e nos relatórios originais. O uso de CPU do HPS e a taxa física VGA permanecem sem medição experimental.
+Incluímos os relatórios Quartus e o bitstream da compilação de 26/11/2026. Descrevemos os recursos, os modelos temporais e os caminhos sem restrições na seção de hardware e mantivemos os relatórios originais para consulta. Não registramos medições experimentais do uso de CPU do HPS nem da frequência física VGA.
 
 ### 1.8 Limitações da entrega
 
@@ -579,7 +579,7 @@ make
 sudo ./bee_defense
 ```
 
-A aplicação detecta automaticamente os dispositivos. Quando necessário, informe os caminhos do mouse e do teclado como argumentos e consulte `/proc/bus/input/devices`. A programação da FPGA e a habilitação da ponte HPS–FPGA dependem do ambiente do laboratório. Os passos específicos de boot e habilitação da ponte utilizados na bancada permanecem pendentes de registro.
+Implementamos a detecção automática dos dispositivos. Quando necessário, informe os caminhos do mouse e do teclado como argumentos e consulte `/proc/bus/input/devices`. A programação da FPGA e a habilitação da ponte HPS–FPGA dependem do ambiente do laboratório. Não incluímos nesta entrega o registro completo dos passos de boot e habilitação da ponte utilizados na bancada.
 
 ### 2.2 Controles
 
@@ -619,7 +619,7 @@ As cinco visualizações estão descritas com capturas na seção [Telas de diag
 
 As séries de FPS apresentadas foram filtradas para a janela PARTIDA e agrupadas por dificuldade. Menu, pausa e transições possuem identificação própria no monitor. Os registros de latência relacionam eventos às etapas de leitura, processamento, envio e observação de DONE. Amostras sem evento associado ou sem conclusão têm tratamento próprio e não representam latência zero.
 
-O modo `BEE_DIAG=1` também contém instrumentação de taxa da lógica, CPU do processo e maior intervalo entre polling e último envio. CPU é calculada pela variação de CLOCK_PROCESS_CPUTIME_ID dividida pelo tempo monotônico da janela. Os valores efetivamente medidos permanecem ausentes nas evidências realizadas. A taxa de vídeo de 59,52 Hz é calculada pelas constantes de temporização e representa o valor nominal.
+Implementamos em `BEE_DIAG=1` a instrumentação da taxa da lógica, da CPU do processo e do maior intervalo entre polling e último envio. Calculamos o uso de CPU pela variação de CLOCK_PROCESS_CPUTIME_ID dividida pelo tempo monotônico da janela. Não registramos uma série experimental desses valores de CPU. Calculamos a taxa nominal de vídeo de 59,52 Hz a partir das constantes de temporização.
 
 ## 3. Referências
 

@@ -296,7 +296,7 @@ O script `sh tests/rodar.sh` compila os testes com GNU99, `-Wall -Wextra -Werror
 | Dano individual e de agrupamento | Validado fisicamente na versão STAR ampliada |
 | Latência ≤100 ms | Mouse parcial atendido; teclado parcial não atendido em 13 amostras; USB→VGA não medido |
 | Entradas simultâneas | Sem ensaio documentado específico |
-| Infinity Energy | Ativação registrada em vídeo pela equipe; sem medição isolada de todas as etapas |
+| Infinity Energy | Registramos a ativação em vídeo; não medimos isoladamente todas as etapas |
 | Utilização CPU HPS | Não avaliada experimentalmente |
 | Acelerômetro | Dispensado conforme orientação do professor. Controles por teclado e mouse. |
 | Paleta programável | Conversão RGB332 fixa. Carga dinâmica de paleta e padrões não implementada. |

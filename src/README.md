@@ -10,7 +10,7 @@ O coprocessador gráfico é implementado em Verilog na FPGA Cyclone V `5CSEMA5F3
 
 | Item | Configuração |
 |---|---|
-| Placa | DE1-SoC (revisão física não informada) |
+| Placa | DE1-SoC (não registramos a revisão física da placa) |
 | FPGA | Cyclone V 5CSEMA5F31C6 |
 | Quartus | Prime Lite 25.1std.0, build 1129 |
 | Projeto/revisão | `PBL_1-SD_grupo_4.qpf` / `.qsf` |
@@ -150,7 +150,7 @@ VSYNC aguarda o período vertical; RECT e TRI são lotes multipartes. O DONE é 
 
 ## 6. Resultados de compilação no Quartus
 
-Compilação reportada em **26/11/2026**; os relatórios originais estão em `output_files/`. O Flow Summary indica Successful, não certificação integral de timing. Fonte: `output_files/PBL_1-SD_grupo_4.flow.rpt`, `.fit.rpt`, `.map.rpt`, `.sta.rpt` e capturas da equipe.
+Compilamos o projeto em **26/11/2026** e mantivemos os relatórios originais em `output_files/`. Obtivemos o estado Successful no Flow Summary. Esse resultado indica conclusão do fluxo de compilação, mas não certifica integralmente o timing. Apresentamos os dados de `output_files/PBL_1-SD_grupo_4.flow.rpt`, `.fit.rpt`, `.map.rpt` e `.sta.rpt`, acompanhados das capturas que registramos.
 
 | Recurso | Utilizado / disponível | Ocupação |
 |---|---:|---:|
@@ -220,7 +220,7 @@ O relatório aponta clocks HPS_USB_CLKOUT, HPS_I2C1_SCLK e HPS_I2C2_SCLK sem atr
 
 1. Abra `PBL_1-SD_grupo_4.qpf` no Quartus Prime Lite com suporte a Cyclone V. Preserve o caminho relativo de MIF/QIP/SDC e `soc_system/synthesis/`; regenere o IP no Platform Designer se necessário.
 2. Confirme dispositivo e entidade de topo; compile via Processing → Start Compilation se for necessário gerar outro SOF. Bancos intermediários `db` e `incremental_db` não estão versionados.
-3. Com a DE1-SoC e Linux configurados, utilize Quartus Programmer/USB-Blaster, selecione o SOF do projeto, habilite Program/Configure e execute a programação. Conecte teclado/mouse USB e VGA. Use o procedimento de bancada definido pela equipe.
+3. Com a DE1-SoC e Linux configurados, utilize Quartus Programmer/USB-Blaster, selecione o SOF do projeto, habilite Program/Configure e execute a programação. Conecte teclado/mouse USB e VGA. Não incluímos nesta entrega o registro completo da preparação de boot e da habilitação da ponte utilizadas na bancada.
 4. Compile e execute a aplicação ARM conforme a documentação de [Software](../software/README.md). Se necessário, reset da GPU pelo KEY0 com o jogo encerrado; não inicie instâncias concorrentes.
 5. Execute a suíte HDL em ambiente com Icarus Verilog: na raiz, `sh testes/rodar.sh`. Os testbenches `tb_execucao.sv` e `tb_quadro.sv` exercitam blocos de execução e quadro. Não há log de uma nova execução dos testbenches nesta revisão.
 
