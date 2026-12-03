@@ -84,7 +84,7 @@ A ROM de fundo contém duas cenas de 320 × 240. O mapa tem 40 × 30 tiles de 8 
 | 2–27 | Letras A–Z |
 | 28–30 | Pontuação textual |
 | 31–40 | Dígitos 9–0 |
-| 41–51 | Jogadora e inimigos |
+| 41–51 | Jogador e inimigos |
 | 52–57 | Corações e raios |
 | 58–63 | Projéteis |
 

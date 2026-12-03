@@ -70,8 +70,8 @@ LIGHT limita os surgimentos a um inimigo vivo por vez e reduz os totais de cada 
 | 8–10 | Placar | Placar |
 | 11–16 | Inimigos/itens | Inimigos/itens (até 26) |
 | 17–26 | Projéteis inimigos | Inimigos/itens |
-| 27–28 | Projéteis da jogadora | Projéteis inimigos |
-| 29–31 | Projéteis da jogadora | Projéteis da jogadora |
+| 27–28 | Projéteis do jogador | Projéteis inimigos |
+| 29–31 | Projéteis do jogador | Projéteis do jogador |
 
 Os coletáveis reutilizam slots liberados pelos inimigos; não aumentam o limite físico de IDs. Máximo de dois itens; duração 10 s, piscando nos últimos 3 s. Health recupera 2 HP, até o máximo. Infinity Energy dura 5 s, elimina o custo dos disparos e mostra a barra azul; pisca no último segundo. Os tempos de jogo ficam suspensos na pausa. A energia real continua a regenerar segundo as regras do jogo.
 
@@ -287,7 +287,7 @@ Na segunda coleta, os verdes tiveram 45 sorteios (H3/E3), as vespas 15 (H3/E2) e
 
 ## 5. Testes locais e limitações
 
-O script `sh tests/rodar.sh` compila os testes com GNU99, `-Wall -Wextra -Werror`, executa as asserções da aplicação com driver simulado e depois testa o monitor. As expectativas de NIGHTMARE foram atualizadas para 16 inimigos simultâneos, três tiros da jogadora e 34 inimigos na primeira onda, sendo 26 verdes, cinco vespas e três vermelhas. A suíte atualizada ainda não tem resultado de execução registrado. A suíte utiliza cabeçalhos e interfaces de entrada Linux. Ainda não há uma nova coleta de desempenho identificada com a configuração final de custo 90 da STAR.
+O script `sh tests/rodar.sh` compila os testes com GNU99, `-Wall -Wextra -Werror`, executa as asserções da aplicação com driver simulado e depois testa o monitor. As expectativas de NIGHTMARE foram atualizadas para 16 inimigos simultâneos, três tiros do jogador e 34 inimigos na primeira onda, sendo 26 verdes, cinco vespas e três vermelhas. A suíte atualizada ainda não tem resultado de execução registrado. A suíte utiliza cabeçalhos e interfaces de entrada Linux. Ainda não há uma nova coleta de desempenho identificada com a configuração final de custo 90 da STAR.
 
 | Requisito | Evidência / situação |
 |---|---|

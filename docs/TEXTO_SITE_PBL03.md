@@ -35,7 +35,7 @@ Os disparos consomem energia, que se regenera com o tempo. A STAR custa 90 unida
 |---|---|---:|
 | Abelha verde | Menos resistente e mais lenta, dispara projéteis. | 1 |
 | Vespa | Rápida, aproxima-se para contato e não atira. | 5 |
-| Abelha vermelha | Mais resistente, dispara projéteis que perseguem a jogadora nos dois primeiros segundos. | 10 |
+| Abelha vermelha | Mais resistente, dispara projéteis que perseguem o jogador nos dois primeiros segundos. | 10 |
 
 Em LIGHT e NORMAL, a primeira onda contém apenas verdes. As seguintes introduzem vespas e vermelhas. **NIGHTMARE já mistura os três tipos desde a primeira onda**, aumenta as quantidades e a velocidade e reduz os intervalos de disparo dos inimigos. Cada onda começa com um banner **WAVE**.
 

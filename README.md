@@ -22,7 +22,7 @@ Departamento de Tecnologia: Área de Eletrônica
 
 O **Bee Defense** é um jogo de defesa em arena executado no Linux do processador ARM da DE1-SoC. O projeto utiliza os motores gráficos e o coprocessador controlado por comandos desenvolvidos nas etapas anteriores. O teclado controla o deslocamento pela arena, enquanto o mouse posiciona a mira e comanda os disparos. A FPGA recebe as instruções e produz continuamente a imagem no monitor VGA.
 
-A jogadora controla uma abelha que enfrenta cinco ondas de inimigos. Para avançar, administra vida e energia, alterna entre quatro armas, elimina grupos com a STAR e aproveita coletáveis de vida e energia. As dificuldades LIGHT, NORMAL e NIGHTMARE modificam a quantidade de inimigos e o ritmo da partida. O fluxo inclui menu inicial, tutorial, seleção de dificuldade, pausa, reinício, vitória e derrota com pontuação.
+O jogador controla uma abelha que enfrenta cinco ondas de inimigos. Para avançar, administra vida e energia, alterna entre quatro armas, elimina grupos com a STAR e aproveita coletáveis de vida e energia. As dificuldades LIGHT, NORMAL e NIGHTMARE modificam a quantidade de inimigos e o ritmo da partida. O fluxo inclui menu inicial, tutorial, seleção de dificuldade, pausa, reinício, vitória e derrota com pontuação.
 
 O trabalho integra três responsabilidades. A aplicação C mantém as regras e o estado da partida. O driver Assembly realiza o acesso MMIO e o protocolo de comandos. O coprocessador executa as instruções e combina background, sprites e polígonos na saída VGA. As seções seguintes relacionam cada recurso às funções e aos módulos usados na implementação, aos testes disponíveis e aos resultados registrados na placa.
 
@@ -108,7 +108,7 @@ As cinco gravações estão reunidas na [galeria de vídeos](media/videos/README
 
 O coprocessador gráfico desenvolvido nas etapas anteriores recebia instruções para controlar elementos gráficos e gerar vídeo VGA. Para formar um console interativo, era necessário integrar esse hardware a uma aplicação que interpretasse entradas, mantivesse o estado de uma partida e atualizasse a cena dentro de um intervalo compatível com a interação humana. O Bee Defense realiza essa integração na DE1-SoC, utilizando o processador ARM sob Linux para as regras do jogo e a FPGA para a execução dos comandos gráficos e a geração de vídeo.
 
-A jogadora movimenta uma abelha por uma arena, mira e dispara contra inimigos distribuídos em ondas, administra vida e energia e acumula pontos. O jogo oferece menu, escolha de dificuldade, tutorial, pausa, reinício e tela final. Os dispositivos de entrada são teclado e mouse. O acelerômetro não integra esta etapa, conforme orientação do professor.
+O jogador movimenta uma abelha por uma arena, mira e dispara contra inimigos distribuídos em ondas, administra vida e energia e acumula pontos. O jogo oferece menu, escolha de dificuldade, tutorial, pausa, reinício e tela final. Os dispositivos de entrada são teclado e mouse. O acelerômetro não integra esta etapa, conforme orientação do professor.
 
 A integração do jogo utiliza a ISA e as unidades gráficas do Problema 2. A organização da aplicação considera o limite de 32 identificadores de sprites, o sincronismo entre HPS e FPGA e o tempo de processamento das entradas e dos comandos. A versão v08 mantém os formatos básicos dos opcodes 1–6 e utiliza as extensões descritas na especificação da ISA deste repositório. Comandos e campos adicionais permitem selecionar padrões e slots, enquanto a posição do sprite é atualizada diretamente após a limitação das coordenadas. A regressão completa contra a versão entregue no PBL 2 não possui resultado registrado.
 
@@ -176,7 +176,7 @@ Ao iniciar uma partida, a função de preparação centraliza a câmera, chama `
 
 #### Movimento e câmera
 
-A abelha permanece no centro lógico da tela, em (160,120). WASD modifica a posição da câmera na arena virtual e desloca o cenário e as entidades em relação à jogadora. A janela visível tem 320 × 240 pixels lógicos, ampliados para 640 × 480 na VGA, e a arena virtual tem 960 × 720. O fundo usa repetição de textura, enquanto o software limita o deslocamento ao espaço da arena.
+A abelha permanece no centro lógico da tela, em (160,120). WASD modifica a posição da câmera na arena virtual e desloca o cenário e as entidades em relação ao jogador. A janela visível tem 320 × 240 pixels lógicos, ampliados para 640 × 480 na VGA, e a arena virtual tem 960 × 720. O fundo usa repetição de textura, enquanto o software limita o deslocamento ao espaço da arena.
 
 O movimento ocorre em passos de tile de oito pixels, com cadência de três quadros. Na diagonal, acumuladores e o fator 1/√2 compensam os dois eixos. A função `jogo_planejar_scroll` calcula o passo, e `hw_camera_mover` o traduz em comandos SCROLL. A aplicação mantém o deslocamento acumulado e envia seu inverso ao retornar ao menu ou reiniciar, restaurando a câmera e as cercas da arena.
 
@@ -184,7 +184,7 @@ O mouse controla uma mira independente. O disparo parte do centro da abelha e se
 
 #### Armas e energia
 
-As teclas 1 a 4 selecionam a arma. O perfil de cada disparo guarda o padrão de imagem, o dano e o custo de energia. O projétil registra a arma no momento em que é criado, preservando seu efeito quando a jogadora troca de arma durante o voo.
+As teclas 1 a 4 selecionam a arma. O perfil de cada disparo guarda o padrão de imagem, o dano e o custo de energia. O projétil registra a arma no momento em que é criado, preservando seu efeito quando o jogador troca de arma durante o voo.
 
 | Tecla | Arma | Dano interno | Energia por disparo | Acionamento |
 |---|---|---:|---:|---|
@@ -193,7 +193,7 @@ As teclas 1 a 4 selecionam a arma. O perfil de cada disparo guarda o padrão de 
 | 3 | STAR | 6 por alvo | 90 | Um disparo por clique, com impacto em área |
 | 4 | STRONG | 4 | 16 | Um disparo por clique |
 
-O dano é contabilizado em unidades inteiras compatíveis com `vida_meios`. Cada coração da jogadora representa duas dessas unidades. Os projéteis da jogadora se deslocam a 240 pixels lógicos/s e são desativados ao sair da tela ou ultrapassar o alcance de 215 pixels a partir da abelha. Um disparo só é criado quando existe slot livre e energia suficiente. O custo é descontado após a obtenção do slot. A energia regenera 22 unidades/s, com atraso de 0,7 s após o último disparo que consumiu energia.
+O dano é contabilizado em unidades inteiras compatíveis com `vida_meios`. Cada coração do jogador representa duas dessas unidades. Os projéteis do jogador se deslocam a 240 pixels lógicos/s e são desativados ao sair da tela ou ultrapassar o alcance de 215 pixels a partir da abelha. Um disparo só é criado quando existe slot livre e energia suficiente. O custo é descontado após a obtenção do slot. A energia regenera 22 unidades/s, com atraso de 0,7 s após o último disparo que consumiu energia.
 
 #### Inimigos, ondas e dificuldades
 
@@ -205,7 +205,7 @@ Há três tipos de inimigos. Sua vida inicial é calculada como duas vezes o val
 | Vespa | 6 | 72 | 5 |
 | Abelha vermelha | 12 | 54 | 10 |
 
-Abelhas verdes e vermelhas produzem projéteis quando estão nas condições de disparo. A vespa se aproxima para contato e não dispara. O tiro verde tem velocidade 110 pixels/s e duração máxima de três segundos. O vermelho tem velocidade 150 pixels/s, acompanha a jogadora por dois segundos e depois conserva a direção, com duração máxima de quatro segundos. Quando os slots reservados a um tipo de projétil estão ocupados, a tentativa de disparo é descartada.
+Abelhas verdes e vermelhas produzem projéteis quando estão nas condições de disparo. A vespa se aproxima para contato e não dispara. O tiro verde tem velocidade 110 pixels/s e duração máxima de três segundos. O vermelho tem velocidade 150 pixels/s, acompanha o jogador por dois segundos e depois conserva a direção, com duração máxima de quatro segundos. Quando os slots reservados a um tipo de projétil estão ocupados, a tentativa de disparo é descartada.
 
 O modo NORMAL utiliza a seguinte sequência de ondas. Os valores indicam o total produzido ao longo da onda, respeitando os slots disponíveis durante a partida.
 
@@ -217,7 +217,7 @@ O modo NORMAL utiliza a seguinte sequência de ondas. Os valores indicam o total
 | 4 | 10 | 6 | 2 |
 | 5 | 12 | 8 | 3 |
 
-LIGHT reduz a quantidade de cada tipo para `(quantidade + 2) / 3`, com divisão inteira, e permite um inimigo vivo por vez. NORMAL reserva seis slots de inimigos, dez de projéteis inimigos e cinco de projéteis da jogadora. NIGHTMARE reserva 16 slots de inimigos, dois de projéteis inimigos e três de projéteis da jogadora. Os 11 IDs restantes atendem cursor, corações, energia, abelha e placar.
+LIGHT reduz a quantidade de cada tipo para `(quantidade + 2) / 3`, com divisão inteira, e permite um inimigo vivo por vez. NORMAL reserva seis slots de inimigos, dez de projéteis inimigos e cinco de projéteis do jogador. NIGHTMARE reserva 16 slots de inimigos, dois de projéteis inimigos e três de projéteis do jogador. Os 11 IDs restantes atendem cursor, corações, energia, abelha e placar.
 
 Em NIGHTMARE, o total de cada tipo é três vezes o valor da onda NORMAL acrescido de oito verdes, cinco vespas ou três vermelhas. A primeira onda contém, portanto, 26 verdes, cinco vespas e três vermelhas ao longo da onda. O modo aumenta a velocidade em 35%, reduz o intervalo de disparo inimigo pelo fator 0,65 e utiliza levas com intervalo de dois segundos após o banner. A geração procura posições de entrada e preenche os slots livres conforme a cota restante.
 
@@ -227,7 +227,7 @@ Cada onda começa com o banner WAVE durante 2,4 s. A progressão considera os in
 
 A STAR produz uma área formada por dois triângulos. A função `jogo_estrela_vertices` fornece a geometria utilizada tanto no cálculo de colisão quanto nos comandos enviados ao rasterizador. A extensão máxima é de 72 × 72 pixels lógicos e a representação visual dura 0,45 s. A colisão compara a hitbox 16 × 16 de cada inimigo com a união dos triângulos e aplica dano uma vez por alvo em cada impacto.
 
-A eliminação incrementa os abates e soma os pontos do tipo correspondente. Cada evento que reduz a vida da jogadora desconta um ponto, com piso zero, independentemente da quantidade de vida perdida naquele evento. Os registros do monitor guardam vida anterior, vida posterior, dano efetivo e pontos de cada alvo. O HUD apresenta três dígitos de pontuação, e a tela final usa o valor recebido do estado da partida.
+A eliminação incrementa os abates e soma os pontos do tipo correspondente. Cada evento que reduz a vida do jogador desconta um ponto, com piso zero, independentemente da quantidade de vida perdida naquele evento. Os registros do monitor guardam vida anterior, vida posterior, dano efetivo e pontos de cada alvo. O HUD apresenta três dígitos de pontuação, e a tela final usa o valor recebido do estado da partida.
 
 #### Coletáveis
 
@@ -401,7 +401,7 @@ A arena virtual ocupa 960 × 720 pixels lógicos, enquanto o monitor apresenta u
 
 A regra de impacto da STAR utiliza a geometria compartilhada por `jogo_estrela_vertices` e pela apresentação. A hitbox de cada inimigo é comparada à união dos dois triângulos, e cada alvo recebe dano uma vez por impacto. O efeito visual tem duração própria e ocupa os dois slots de triângulos. Impactos posteriores podem substituir a representação visual da estrela, mesmo quando os eventos de dano já foram processados individualmente.
 
-Os inimigos verde, vespa e vermelho concedem respectivamente 1, 5 e 10 pontos por eliminação. O dano à jogadora pode reduzir a pontuação, com limite inferior zero. A apresentação utiliza três dígitos no HUD. A descrição dos experimentos distingue o incremento de um impacto do placar acumulado. Coletáveis reutilizam slots liberados por inimigos e possuem temporizadores de duração e expiração mantidos no estado da partida.
+Os inimigos verde, vespa e vermelho concedem respectivamente 1, 5 e 10 pontos por eliminação. O dano ao jogador pode reduzir a pontuação, com limite inferior zero. A apresentação utiliza três dígitos no HUD. A descrição dos experimentos distingue o incremento de um impacto do placar acumulado. Coletáveis reutilizam slots liberados por inimigos e possuem temporizadores de duração e expiração mantidos no estado da partida.
 
 #### Sequência de um quadro
 
@@ -547,7 +547,7 @@ A validação combina testbenches RTL, testes C com driver simulado e registros 
 | Partida na placa | O monitor registra FPS, comunicação, dano por impacto, vida e coletáveis durante a execução. | CSVs, gráficos e capturas em `docs/resultados/software/`. |
 | Síntese e temporização | Quartus sintetiza e ajusta o projeto e produz relatórios por clock e modelo temporal. | Relatórios e SOF da compilação de 26/11/2026 em `src/output_files/`. |
 
-O script `software/tests/rodar.sh` organiza a execução dos testes da aplicação e do monitor e compila com avisos tratados como erro. O teste de modos contém asserções para verificar a distribuição de 16 slots de inimigos, dois projéteis inimigos e três projéteis da jogadora em NIGHTMARE, além dos 11 IDs iniciais do HUD e da jogadora. As expectativas da primeira onda correspondem a 26 verdes, cinco vespas e três vermelhas ao longo da onda. Os testes C utilizam interfaces Linux evdev. A execução da suíte atualizada não possui resultado registrado nesta revisão. O diretório `testes/` contém testbenches de execução e controle de quadro, com asserções e timeout, também sem logs de execução desta revisão.
+O script `software/tests/rodar.sh` organiza a execução dos testes da aplicação e do monitor e compila com avisos tratados como erro. O teste de modos contém asserções para verificar a distribuição de 16 slots de inimigos, dois projéteis inimigos e três projéteis do jogador em NIGHTMARE, além dos 11 IDs iniciais do HUD e do jogador. As expectativas da primeira onda correspondem a 26 verdes, cinco vespas e três vermelhas ao longo da onda. Os testes C utilizam interfaces Linux evdev. A execução da suíte atualizada não possui resultado registrado nesta revisão. O diretório `testes/` contém testbenches de execução e controle de quadro, com asserções e timeout, também sem logs de execução desta revisão.
 
 ### Condições de instrumentação
 
