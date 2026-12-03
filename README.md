@@ -71,6 +71,7 @@ As cinco gravações estão reunidas na [galeria de vídeos](media/videos/README
   - [Definição do problema](#11-definição-do-problema)
   - [Objetivos do projeto](#111-objetivos-do-projeto)
   - [Evolução do Problema 2 para o Problema 3](#112-evolução-do-problema-2-para-o-problema-3)
+  - [Finalidade das extensões da ISA](#113-finalidade-das-extensões-da-isa)
   - [Escopo e dinâmica do jogo](#12-escopo-e-dinâmica-do-jogo)
   - [Arquitetura e fluxo de dados](#13-arquitetura-e-fluxo-de-dados)
   - [Fundamentação teórica](#131-fundamentação-teórica)
@@ -144,6 +145,24 @@ O Problema 2 concentrou-se na construção do coprocessador e na demonstração 
 | Evidências | Observações na placa e registros da demora no movimento de sprites. | Testbenches, registros de atualização da aplicação, latência e combate, além de relatórios Quartus de recursos e timing. A seção de testes distingue os cenários implementados dos resultados de execução registrados. |
 
 Os formatos básicos dos opcodes 1–6 são preservados, com extensões de comandos e campos e mudança no posicionamento de sprites. Essas diferenças distinguem a preservação do formato da compatibilidade de todo o comportamento de uma instrução. A regressão completa contra a entrega do PBL 2 não possui resultado registrado.
+
+#### 1.1.3 Finalidade das extensões da ISA
+
+A passagem de demonstrações isoladas para uma partida completa exige reutilizar imagens, conservar figuras independentes e atualizar posições em cada quadro. A revisão da ISA disponibiliza esses controles à aplicação, mantendo os campos principais das instruções básicas. A tabela relaciona cada extensão à função exercida no Bee Defense.
+
+| Extensão | Limitação atendida | Uso na implementação |
+|---|---|---|
+| SPRITE_PATTERN — C | SPRITE não possui campo para selecionar o desenho associado ao ID. | Troca de quadros de animação, cursor/mira, letras, dígitos, projéteis e indicadores, entre os 64 padrões da ROM. |
+| MENU — A | TILE e SCROLL não selecionam diretamente uma cena completa da ROM de fundo. | Seleção do background na preparação das telas, sem retransmissão dos pixels pelo ARM. |
+| RECT_SLOT — B | A escrita em um único conjunto de atributos substituiria o retângulo anterior. | Seleção independente dos dois slots. A barra de energia usa o 0, e a faixa do banner usa o 1. |
+| Slot de TRI — bit 0 da terceira palavra | A STAR precisa conservar dois triângulos simultaneamente. | Um triângulo em cada slot, também compartilhados com setas e elementos de menus. |
+| Margem de TRI — bit 1 da terceira palavra | Vértices próximos às bordas podem assumir coordenadas negativas, ausentes no formato básico sem sinal. | Codificação deslocada em oito unidades e vértices limitados ao intervalo aceito, com geometria compartilhada entre apresentação e colisão da STAR. |
+
+LOADI, ALU e SPRITER, opcodes 7–9, disponibilizam carga de operandos, operações em registradores e atualização de sprite a partir do banco. Esses recursos integram a arquitetura, mas não são necessários para o fluxo principal da partida, que calcula as posições no ARM e transmite SPRITE imediato.
+
+A atualização direta de SPRITE é uma mudança de execução: substitui o percurso interno pixel a pixel pela limitação e escrita do destino calculado pelo jogo. Seu formato básico permanece, mas o comportamento temporal muda. Os estados da UC e o uso da ULA nessa operação estão descritos na seção de hardware.
+
+A [especificação da ISA](docs/isa/ISA.md#finalidade-das-extensões) detalha o problema atendido, os campos, as chamadas e o alcance de cada mudança. As extensões documentadas e a alteração de execução não equivalem à manutenção integral da ISA sem mudanças.
 
 ### 1.2 Escopo e dinâmica do jogo
 
