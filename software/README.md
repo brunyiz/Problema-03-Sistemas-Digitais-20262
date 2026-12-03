@@ -1,12 +1,12 @@
-# Bee Defense — Software e validação experimental
+# Bee Defense: Software e validação experimental
 
 [← Projeto principal](../README.md) · [Hardware](../src/README.md)
 
-**TEC499 — Sistemas Digitais | Grupo 04 | revisão analisada: Bee_Defense_v08**
+**TEC499 | Sistemas Digitais | Grupo 04 | versão v08**
 
 ## 1. Organização da aplicação
 
-A aplicação C (GNU99) é executada no Linux do HPS ARM Cortex-A9. A lógica não desenha diretamente na memória de vídeo: transforma o estado do jogo em comandos da ISA e utiliza a API Assembly. O driver é preservado; o MMIO fica encapsulado nele.
+Desenvolvemos a aplicação em C (GNU99) para execução no Linux do HPS ARM Cortex-A9. A lógica não desenha diretamente na memória de vídeo: transforma o estado do jogo em comandos da ISA e utiliza a API Assembly. Mantivemos o MMIO encapsulado no driver Assembly.
 
 | Módulo | Responsabilidade |
 |---|---|
@@ -51,7 +51,7 @@ flowchart TD
 | STAR | 6 por alvo | **90** |
 | STRONG | 4 | 16 |
 
-A STAR tem extensão máxima de 72 × 72 px lógicos e efeito visual de 0,45 s. O impacto avalia a interseção da hitbox 16 × 16 de cada inimigo com a união de dois triângulos; cada alvo recebe dano uma única vez por impacto. A geometria é compartilhada com o desenho e ajustada nas bordas. A v08 define `CUSTO_ESTRELA 90.0f` em `bee_config.h`; O tutorial foi atualizado para exibir `DMG 6 COST 90`, acompanhando a regra atual.
+A STAR tem extensão máxima de 72 × 72 px lógicos e efeito visual de 0,45 s. O impacto avalia a interseção da hitbox 16 × 16 de cada inimigo com a união de dois triângulos; cada alvo recebe dano uma única vez por impacto. A geometria é compartilhada com o desenho e ajustada nas bordas. A v08 define `CUSTO_ESTRELA 90.0f` em `bee_config.h`; o tutorial foi atualizado para exibir `DMG 6 COST 90`, acompanhando a regra atual.
 
 | Inimigo | HP | Velocidade base (px lógicos/s) | Pontos por eliminação |
 |---|---:|---:|---:|
@@ -104,12 +104,101 @@ Substitua eventN/eventM pelos caminhos reais do mouse e teclado; consulte `/proc
 | `BEE_SPRITES_CSV` | Arquivo de sprites |
 | `BEE_MONITOR` | `off` desativa monitor |
 
+### 3.1 Telas de diagnóstico do terminal
+
+O executável `bee_defense` reúne o jogo e o monitor de diagnóstico. A variável de ambiente `BEE_MONITOR_VIEW` seleciona a visualização do terminal sem recompilar o programa ou modificar o hardware. A imagem do jogo continua sendo exibida no monitor VGA. A seleção é feita antes de iniciar o executável, no diretório `software/`.
+
+Os comandos a seguir pressupõem uma sessão com as permissões necessárias para acesso aos dispositivos de entrada e à interface MMIO. Em uma sessão sem privilégios, utiliza-se `sudo env` antes das variáveis de ambiente, ou `sudo ./bee_defense` no modo geral.
+
+#### Painel geral
+
 ```bash
-sudo env BEE_FPS_CSV=fps_light.csv ./bee_defense
-sudo env BEE_MONITOR_VIEW=latencia BEE_INPUT_CSV=latencia.csv ./bee_defense
-sudo env BEE_MONITOR_VIEW=combate ./bee_defense
-sudo env BEE_MONITOR_VIEW=powerups ./bee_defense
+./bee_defense
 ```
+
+Reúne handshake, taxa de atualização, sprites, combate e histórico da ISA, conforme o espaço do terminal.
+
+![Monitor geral durante o menu](../docs/resultados/software/01_menu.png)
+
+*Registro de inicialização e comunicação durante o menu.*
+
+#### Combate
+
+```bash
+BEE_MONITOR_VIEW=combate ./bee_defense
+```
+
+Apresenta vida, pontuação, onda, impactos, quantidade de alvos, HP anterior e posterior, dano efetivo e pontos por eliminação. O histórico permite acompanhar o último impacto STAR.
+
+![Monitor de combate com sete alvos atingidos](../docs/resultados/software/10_star_corrigida_vespas_vermelhas.png)
+
+*Validação da STAR ampliada: sete alvos atingidos e quatro eliminações simultâneas.*
+
+#### Sprites
+
+```bash
+BEE_MONITOR_VIEW=sprites ./bee_defense
+```
+
+Amplia o detalhamento de IDs, padrões, posições, flags e ocupação dos recursos gráficos.
+
+![Atlas dos 64 padrões de sprites](../media/fotos/sprites/atlas_64_sprites.png)
+
+*Atlas dos padrões gráficos da ROM. Os 64 padrões são distintos dos 32 IDs controláveis pela ISA.*
+
+![Registro de sprites no tutorial](../docs/resultados/software/02_tutorial_fps.png)
+
+*Evidência do painel geral no tutorial, com informações de sprites. Não corresponde a uma captura exclusiva do modo `sprites`.*
+
+#### ISA
+
+```bash
+BEE_MONITOR_VIEW=isa ./bee_defense
+```
+
+Amplia o histórico das instruções, palavras hexadecimais, resultados e tempos de ACK e DONE. Instruções multipartes são apresentadas como lotes.
+
+![Histórico da ISA no painel geral](../docs/resultados/software/01_menu.png)
+
+*Registro do painel geral contendo a seção ISA. Não corresponde a uma captura exclusiva do modo `isa`.*
+
+#### Power-ups
+
+```bash
+BEE_MONITOR_VIEW=powerups ./bee_defense
+```
+
+Exibe os sorteios por tipo de inimigo, itens gerados, bloqueados, coletados e expirados, IDs reutilizados, vida e temporizador de Infinity Energy.
+
+![Monitor de power-ups](../docs/resultados/software/08_powerups_66_sorteios.png)
+
+*Registro de 66 sorteios durante os experimentos.*
+
+#### Latência
+
+```bash
+BEE_MONITOR_VIEW=latencia ./bee_defense
+```
+
+Apresenta a latência entre o evento evdev e a conclusão observada da ação, com histórico, médias, mínimos e máximos. A troca de arma termina na lógica quando não há resposta gráfica exclusiva. A medida não representa a resposta física completa até o monitor VGA.
+
+![Monitor de latência](../docs/resultados/software/06_latencia.png)
+
+*Registro das entradas do teclado e do mouse.*
+
+### 3.2 Exportação de dados experimentais
+
+```bash
+BEE_FPS_CSV=fps_light.csv ./bee_defense
+BEE_FPS_CSV=fps_normal.csv ./bee_defense
+BEE_FPS_CSV=fps_nightmare.csv ./bee_defense
+BEE_MONITOR_VIEW=latencia BEE_INPUT_CSV=latencia.csv ./bee_defense
+BEE_MONITOR_VIEW=isa BEE_TRACE_CSV=comunicacao.csv ./bee_defense
+BEE_MONITOR_VIEW=sprites BEE_SPRITES_CSV=sprites.csv ./bee_defense
+BEE_MONITOR=off ./bee_defense
+```
+
+Cada arquivo é gravado no diretório de execução. Nos testes de FPS, a dificuldade é selecionada no menu do jogo, não pelo nome do CSV. O modo `off` desativa a apresentação do monitor.
 
 ### Condições de instrumentação
 
@@ -117,7 +206,7 @@ O monitor admite os modos normal, serial e stream, além de off. Em modo serial,
 
 ## 4. Metodologia dos experimentos físicos
 
-Evidências da equipe reunidas em [resultados/software](../docs/resultados/software/). Os dados de FPS e latência foram coletados antes da ampliação da STAR; a validação da STAR ampliada ocorreu depois, com custo de 60. A v08 aumenta o custo para 90; ainda não há uma nova coleta identificada especificamente com essa configuração. Resultados recentes em pausa não substituem um ensaio completo em partida.
+Reunimos as evidências experimentais em [resultados/software](../docs/resultados/software/). Os dados de FPS e latência foram coletados antes da ampliação da STAR; a validação da STAR ampliada ocorreu depois, com custo de 60. A v08 aumenta o custo para 90; ainda não há uma nova coleta identificada especificamente com essa configuração. Resultados recentes em pausa não substituem um ensaio completo em partida.
 
 ### 4.1 FPS e carga gráfica
 
@@ -139,7 +228,7 @@ O menu registrou 59,5 FPS de média recente; o tutorial 54,3 (queda de 8,7%), co
 
 ### 4.2 Latência dos dispositivos de entrada
 
-Relógio monotônico; T0 evento evdev, T1 leitura C, T2 ação da lógica, T3 fim dos envios, T4 DONE observado. Total = T4 − T0. Troca de arma é medida apenas até a lógica. Não mede acionamento elétrico nem aparecimento do pixel. Filtro: `tela_origem == PARTIDA`, `resultado == DONE`, agrupamento WASD. Eventos sem ação não entram nas estatísticas de DONE.
+Utilizamos o relógio monotônico (`CLOCK_MONOTONIC`) para medir os intervalos. A interface evdev segue a documentação do kernel Linux. T0 evento evdev, T1 leitura C, T2 ação da lógica, T3 fim dos envios, T4 DONE observado. Total = T4 − T0. Troca de arma é medida apenas até a lógica. Não mede acionamento elétrico nem aparecimento do pixel. Filtro: `tela_origem == PARTIDA`, `resultado == DONE`, agrupamento WASD. Eventos sem ação não entram nas estatísticas de DONE.
 
 | Teste | Ação | N | Média (ms) | Mín. | Máx. | >100 ms |
 |---|---|---:|---:|---:|---:|---:|
@@ -190,7 +279,7 @@ No A, quatro verdes 2→0, uma vermelha 12→6. No B, quatro vespas 6→0, três
 | 1 | 42 | 5/5 | 2/2 | 4/2 | 1/0 | 0/0 | 0/0 |
 | 2 | 66 | 8/4 | 6/6 | 2/4 | 2/1 | 4/0 | 0/1 |
 
-Na segunda coleta, os verdes tiveram 45 sorteios (H3/E3), as vespas 15 (H3/E2) e as vermelhas seis (H2/E1). Os 14 itens sorteados correspondem a dez gerados e quatro bloqueados. Dos dez gerados, seis foram coletados, três expiraram e um permaneceu ativo. Foram registrados HP 2→4 e HP 5→7. No último caso, o efeito restante de 0,7 s foi preservado pela coleta de vida. As amostras descrevem esses cenários, com tamanho insuficiente para validar estatisticamente as probabilidades. O código mantém o temporizador de Infinity Energy e o uso de disparos sem custo durante sua atividade. O pacote contém capturas e CSVs, sem filmagem contínua desse efeito.
+Na segunda coleta, os verdes tiveram 45 sorteios (H3/E3), as vespas 15 (H3/E2) e as vermelhas seis (H2/E1). Os 14 itens sorteados correspondem a dez gerados e quatro bloqueados. Dos dez gerados, seis foram coletados, três expiraram e um permaneceu ativo. Foram registrados HP 2→4 e HP 5→7. No último caso, o efeito restante de 0,7 s foi preservado pela coleta de vida. As amostras descrevem esses cenários, com tamanho insuficiente para validar estatisticamente as probabilidades. O código mantém o temporizador de Infinity Energy e o uso de disparos sem custo durante sua atividade. Registramos também o Infinity Energy ativo em vídeo. As gravações de gameplay estão na [galeria de vídeos](../media/videos/README.md); os arquivos CSV e as capturas detalham o ciclo dos itens.
 
 ![Power-ups, 66 sorteios](../docs/resultados/software/08_powerups_66_sorteios.png)
 
@@ -198,19 +287,25 @@ Na segunda coleta, os verdes tiveram 45 sorteios (H3/E3), as vespas 15 (H3/E2) e
 
 ## 5. Testes locais e limitações
 
-O script `sh tests/rodar.sh` compila os testes com GNU99, `-Wall -Wextra -Werror`, executa as asserções da aplicação com driver simulado e depois testa o monitor. As expectativas de NIGHTMARE foram atualizadas para 16 inimigos simultâneos, três tiros da jogadora e 34 inimigos na primeira onda, sendo 26 verdes, cinco vespas e três vermelhas. A suíte atualizada ainda não tem resultado de execução registrado. A revisão foi feita em Windows, enquanto a suíte inclui cabeçalhos e interfaces de entrada Linux. A compilação ARM e os testes físicos dessa revisão também permanecem sem nova execução.
+O script `sh tests/rodar.sh` compila os testes com GNU99, `-Wall -Wextra -Werror`, executa as asserções da aplicação com driver simulado e depois testa o monitor. As expectativas de NIGHTMARE foram atualizadas para 16 inimigos simultâneos, três tiros da jogadora e 34 inimigos na primeira onda, sendo 26 verdes, cinco vespas e três vermelhas. A suíte atualizada ainda não tem resultado de execução registrado. A suíte utiliza cabeçalhos e interfaces de entrada Linux. Ainda não há uma nova coleta de desempenho identificada com a configuração final de custo 90 da STAR.
 
 | Requisito | Evidência / situação |
 |---|---|
-| Inicialização, menu, pausa | Capturas físicas; fluxo completo de reinício/vitória/derrota sem registro contínuo fornecido |
+| Inicialização, menu, pausa | Capturas físicas; fluxo completo de reinício/vitória/derrota sem registro contínuo específico |
 | Atualização ≥30/s | Atendido nas 496 janelas da versão medida |
 | Dano individual e de agrupamento | Validado fisicamente na versão STAR ampliada |
 | Latência ≤100 ms | Mouse parcial atendido; teclado parcial não atendido em 13 amostras; USB→VGA não medido |
 | Entradas simultâneas | Sem ensaio documentado específico |
-| Infinity Energy | Filmagem informada, não inspecionada |
-| Utilização CPU HPS | Instrumentação disponível por BEE_DIAG, sem coleta fornecida |
-| Acelerômetro | Dispensado conforme orientação do professor comunicada pela equipe. Controles por teclado e mouse. |
+| Infinity Energy | Ativação registrada em vídeo pela equipe; sem medição isolada de todas as etapas |
+| Utilização CPU HPS | Não avaliada experimentalmente |
+| Acelerômetro | Dispensado conforme orientação do professor. Controles por teclado e mouse. |
 | Paleta programável | Conversão RGB332 fixa. Carga dinâmica de paleta e padrões não implementada. |
 | Rejeição/recuperação de comando inválido | Não comprovada fisicamente; ver hardware |
 
 Limitações adicionais são uma representação de STAR simultânea, scroll em tiles e 32 IDs controláveis. As tabelas mantêm a identificação das versões medidas. Os diagnósticos atuais informam taxa de atualização da aplicação e frequência VGA nominal de 59,52 Hz. A taxa física VGA é indisponível porque STATUS não expõe contador de vídeo. O contador de intervalos acima de 1,5 período e o de lotes acima do orçamento nominal de VBlank são estimativas temporais do software.
+
+## 6. Referências
+
+- PATTERSON, David A.; HENNESSY, John L. **Computer Organization and Design ARM Edition: The Hardware/Software Interface**. 1. ed. Morgan Kaufmann, 2016. ISBN 978-0-12-801733-3. [Editora Elsevier](https://shop.elsevier.com/books/computer-organization-and-design-arm-edition/patterson/978-0-12-801733-3).
+- LINUX KERNEL DOCUMENTATION. **Input event codes**. [Documentação da interface de entrada](https://docs.kernel.org/input/event-codes.html).
+- LINUX MAN-PAGES PROJECT. **clock_gettime(3)**. [Manual da função e dos relógios POSIX](https://www.man7.org/linux/man-pages/man3/clock_gettime.3.html).
