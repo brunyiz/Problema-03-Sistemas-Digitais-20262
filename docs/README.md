@@ -19,3 +19,4 @@ O [relatório completo do Problema 3](../README.md) está na página inicial do 
 | [ISA](isa/ISA.md) | Formatos de instrução e interface |
 | [Resultados](resultados/) | Capturas e arquivos de medição |
 | [PBL 2](https://github.com/brunyiz/Problema-03-Sistemas-Digitais-20262/blob/986eea0/docs/historico/pbl02/README.md) | Documentação da etapa anterior preservada no histórico do Git |
+| [PBL 3](https://arquiteteturadecomputadores20261.blogspot.com/2026/12/bee-defense-grupo-04.html) | Documentação no blog |
