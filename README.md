@@ -22,7 +22,7 @@ Departamento de Tecnologia: Área de Eletrônica
 
 O **Bee Defense** é um jogo de defesa em arena executado no Linux do processador ARM da DE1-SoC. O projeto utiliza os motores gráficos e o coprocessador controlado por comandos desenvolvidos nas etapas anteriores. O teclado controla o deslocamento pela arena, enquanto o mouse posiciona a mira e comanda os disparos. A FPGA recebe as instruções e produz continuamente a imagem no monitor VGA.
 
-O jogador controla uma abelha que enfrenta cinco ondas de inimigos. Para avançar, administra vida e energia, alterna entre quatro armas, elimina grupos com a STAR e aproveita coletáveis de vida e energia. As dificuldades LIGHT, NORMAL e NIGHTMARE modificam a quantidade de inimigos e o ritmo da partida. O fluxo inclui menu inicial, tutorial, seleção de dificuldade, pausa, reinício, vitória e derrota com pontuação.
+O jogador controla uma abelha que enfrenta cinco ondas de inimigos. Para avançar, administra vida e energia, alterna entre quatro armas e aproveita coletáveis de vida e energia. As dificuldades LIGHT, NORMAL e NIGHTMARE modificam a quantidade de inimigos e o ritmo da partida. O fluxo inclui menu inicial, tutorial, seleção de dificuldade, pausa, reinício, vitória e derrota com pontuação.
 
 O trabalho integra três responsabilidades. A aplicação C mantém as regras e o estado da partida. O driver Assembly realiza o acesso MMIO e o protocolo de comandos. O coprocessador executa as instruções e combina background, sprites e polígonos na saída VGA. As seções seguintes relacionam cada recurso às funções e aos módulos usados na implementação, aos testes disponíveis e aos resultados registrados na placa.
 
@@ -120,7 +120,7 @@ Na implementação do Bee Defense, esse objetivo se desdobra em:
 - Organizar as regras em C, separando o estado da partida das rotinas de apresentação e do acesso ao hardware.
 - Integrar o teclado e o mouse ao controle de movimento, mira, armas, menus e pausa.
 - Construir uma partida com cinco ondas, dificuldades, combate, pontuação, coletáveis e condições de vitória e derrota.
-- Utilizar os recursos gráficos em funções observáveis: background e SCROLL no cenário, sprites em personagens e interface, retângulos em elementos de tela e triângulos na STAR.
+- Utilizar os recursos gráficos em funções observáveis: background e SCROLL no cenário, sprites em personagens e interface, retângulos em elementos de tela e triângulos no efeito de ataque em área.
 - Centralizar no driver Assembly ARM o acesso MMIO e a comunicação com o coprocessador, documentando os formatos herdados da ISA e as extensões efetivamente utilizadas.
 - Relacionar os testes e as medições às exigências de atualização da lógica, resposta às entradas e funcionamento dos blocos gráficos, distinguindo os resultados disponíveis das validações pendentes.
 
@@ -138,7 +138,7 @@ O Problema 2 concentrou-se na construção do coprocessador e na demonstração 
 | Driver | Inicialização, esperas e envio ainda estavam em C, com rotinas de empacotamento e acesso MMIO em Assembly. | `gpu_driver_arm.S` implementa o mapeamento e o protocolo MMIO. A aplicação C chama essa interface e também monta algumas palavras de comandos nas camadas gráficas. |
 | Atualização de sprites | Movimento em malha fechada de aproximadamente um pixel por passo, com demora e bloqueio da fila relatados na entrega anterior. | A UC limita X e Y pelo datapath e grava a posição de destino, sem percorrer os pixels intermediários. O jogo calcula o movimento das entidades em C. |
 | ULA e banco de registradores | O relatório descrevia comparações de posição e armazenamento temporário dos vértices, com integração questionada na avaliação. | A ULA compartilhada participa da limitação das coordenadas de SPRITE. O banco mantém operandos de polígonos e registradores acessíveis pelas extensões aritméticas. O jogo não utiliza essas extensões aritméticas em seu fluxo principal. |
-| Representação gráfica | Demonstração de tiles, sprites, retângulos, triângulos e scroll. | Esses recursos compõem cenário, câmera, personagens, tiros, HUD, menus e efeito STAR. A seleção de padrões permite alternar imagens de personagens e projéteis. |
+| Representação gráfica | Demonstração de tiles, sprites, retângulos, triângulos e scroll. | Esses recursos compõem cenário, câmera, personagens, tiros, HUD, menus e efeitos de combate. A seleção de padrões permite alternar imagens de personagens e projéteis. |
 | Estado e progressão | A demonstração era orientada ao envio de instruções individuais. | `Jogo` mantém vida, energia, dificuldade, ondas, entidades e temporizadores. Pausa preserva a partida e reinício restaura seu estado inicial. |
 | Sincronização | O relatório anterior descrevia VSYNC associado ao pulso de início de VBlank, sem unidade dedicada de controle de quadro. | A revisão possui `unidade_controle_quadro.v`. A aplicação inicia o quadro com VSYNC e envia as alterações em sequência. A cena completa não possui atualização atômica por troca de framebuffer. |
 | Evidências | Observações na placa e registros da demora no movimento de sprites. | Testbenches, registros de atualização da aplicação, latência e combate, além de relatórios Quartus de recursos e timing. A seção de testes distingue os cenários implementados dos resultados de execução registrados. |
@@ -155,7 +155,7 @@ A passagem de demonstrações isoladas para uma partida completa exige reutiliza
 | MENU — A | TILE e SCROLL não selecionam diretamente uma cena completa da ROM de fundo. | Seleção do background na preparação das telas, sem retransmissão dos pixels pelo ARM. |
 | RECT_SLOT — B | A escrita em um único conjunto de atributos substituiria o retângulo anterior. | Seleção independente dos dois slots. A barra de energia usa o 0, e a faixa do banner usa o 1. |
 | Slot de TRI — bit 0 da terceira palavra | A STAR precisa conservar dois triângulos simultaneamente. | Um triângulo em cada slot, também compartilhados com setas e elementos de menus. |
-| Margem de TRI — bit 1 da terceira palavra | Vértices próximos às bordas podem assumir coordenadas negativas, ausentes no formato básico sem sinal. | Codificação deslocada em oito unidades e vértices limitados ao intervalo aceito, com geometria compartilhada entre apresentação e colisão da STAR. |
+| Margem de TRI — bit 1 da terceira palavra | Vértices próximos às bordas podem assumir coordenadas negativas, ausentes no formato básico sem sinal. | Codificação deslocada em oito unidades e vértices limitados ao intervalo aceito. |
 
 LOADI, ALU e SPRITER, opcodes 7–9, disponibilizam carga de operandos, operações em registradores e atualização de sprite a partir do banco. Esses recursos integram a arquitetura, mas não são necessários para o fluxo principal da partida, que calcula as posições no ARM e transmite SPRITE imediato.
 
@@ -220,11 +220,11 @@ LIGHT reduz a quantidade de cada tipo para `(quantidade + 2) / 3`, com divisão 
 
 Em NIGHTMARE, o total de cada tipo é três vezes o valor da onda NORMAL acrescido de oito verdes, cinco vespas ou três vermelhas. A primeira onda contém, portanto, 26 verdes, cinco vespas e três vermelhas ao longo da onda. O modo aumenta a velocidade em 35%, reduz o intervalo de disparo inimigo pelo fator 0,65 e utiliza levas com intervalo de dois segundos após o banner. A geração procura posições de entrada e preenche os slots livres conforme a cota restante.
 
-Cada onda começa com o banner WAVE durante 2,4 s. A progressão considera os inimigos ainda não gerados e os que continuam ativos. Ao terminar uma onda, a partida passa pelo intervalo configurado antes da seguinte. A quinta onda encerra o jogo quando todas as cotas foram consumidas, os inimigos ativos foram eliminados e o efeito visual da estrela terminou.
+Cada onda começa com o banner WAVE durante 2,4 s. A progressão considera os inimigos ainda não gerados e os que continuam ativos. Ao terminar uma onda, a partida passa pelo intervalo configurado antes da seguinte.
 
 #### Impacto em agrupamentos e pontuação
 
-A STAR produz uma área formada por dois triângulos. A função `jogo_estrela_vertices` fornece a geometria utilizada tanto no cálculo de colisão quanto nos comandos enviados ao rasterizador. A extensão máxima é de 72 × 72 pixels lógicos e a representação visual dura 0,45 s. A colisão compara a hitbox 16 × 16 de cada inimigo com a união dos triângulos e aplica dano uma vez por alvo em cada impacto.
+O ataque em área pode atingir vários inimigos no mesmo impacto. Seu cálculo de colisão e sua apresentação estão descritos no [percurso completo do ataque](#143-percurso-completo-de-um-ataque-star).
 
 A eliminação incrementa os abates e soma os pontos do tipo correspondente. Cada evento que reduz a vida do jogador desconta um ponto, com piso zero, independentemente da quantidade de vida perdida naquele evento. Os registros do monitor guardam vida anterior, vida posterior, dano efetivo e pontos de cada alvo. O HUD apresenta três dígitos de pontuação, e a tela final usa o valor recebido do estado da partida.
 
@@ -277,7 +277,7 @@ MMIO associa registradores de um periférico a endereços acessíveis pelo proce
 
 Uma ISA define as operações reconhecidas e a interpretação dos campos de cada instrução. A ISA gráfica utiliza palavras de 32 bits, com opcode em `[31:28]`. Os demais campos representam coordenadas, cor, identificadores e atributos. A largura de cada campo limita os valores representáveis e deve coincidir entre o empacotamento no ARM e a decodificação na FPGA.
 
-Retângulos recebem dois pontos e triângulos recebem três. Como uma única palavra não transporta todos os operandos desses comandos no formato adotado, eles ocupam duas e três palavras, respectivamente. Os bits de etapa identificam o ponto transmitido. A UC valida a sequência e o banco guarda os operandos intermediários até completar a primitiva. Essa montagem é utilizada pelo efeito STAR, cujos dois triângulos são enviados pela apresentação a partir da geometria calculada pela aplicação. Os campos e as extensões desta revisão estão na [especificação da ISA](docs/isa/ISA.md).
+Retângulos recebem dois pontos e triângulos recebem três. Como uma única palavra não transporta todos os operandos desses comandos no formato adotado, eles ocupam duas e três palavras, respectivamente. Os bits de etapa identificam o ponto transmitido. A UC valida a sequência e o banco guarda os operandos intermediários até completar a primitiva. Os campos e as extensões desta revisão estão na [especificação da ISA](docs/isa/ISA.md).
 
 ##### Máquinas de estados, controle e datapath
 
@@ -307,7 +307,7 @@ O compositor seleciona pixels segundo a prioridade sprites, polígonos e backgro
 
 RGB332 utiliza três bits de vermelho, três de verde e dois de azul, armazenando uma cor em oito bits. Nesta revisão, o bloco de saída expande esses campos para os sinais RGB. Apesar do nome `ram_paleta.v`, essa conversão não constitui uma paleta de cores programável por comandos do jogo.
 
-Para um triângulo, uma função de borda avalia a posição de um pixel em relação à reta orientada de cada lado. A combinação dos sinais determina sua inclusão, fundamento associado ao trabalho de Pineda (1988). O [rasterizador_poligonos.v](src/rasterizador_poligonos.v) avalia essas expressões com aritmética com sinal. No Bee Defense, os triângulos representam a STAR, e a aplicação utiliza a mesma geometria como referência para a área de dano.
+Para um triângulo, uma função de borda avalia a posição de um pixel em relação à reta orientada de cada lado. A combinação dos sinais determina sua inclusão, fundamento associado ao trabalho de Pineda (1988). O [rasterizador_poligonos.v](src/rasterizador_poligonos.v) avalia essas expressões com aritmética com sinal.
 
 ##### Concorrência e exclusão mútua
 
@@ -346,9 +346,9 @@ Uma possível evolução é dedicar uma thread à leitura dos dispositivos e tra
 A STAR relaciona entrada, regra de combate, geometria, driver, execução de instruções e apresentação. O percurso abaixo descreve as chamadas e os efeitos existentes no código.
 
 1. **Entrada e seleção.** O evdev fornece a seleção da arma e o clique. Na atualização da partida, o software verifica direção de mira, slot de tiro e energia. Fora do efeito Infinity Energy, um disparo STAR consome 90 unidades. O projétil registra a arma utilizada na criação.
-2. **Deslocamento e impacto.** O C atualiza o projétil com `dt`. Ao detectar uma colisão, `impacto_estrela` determina o centro do efeito e chama `jogo_estrela_vertices`, que produz os vértices dos dois triângulos e limita suas coordenadas ao intervalo aceito pela interface.
+2. **Deslocamento e impacto.** O C atualiza o projétil com `dt`. Ao detectar uma colisão, `impacto_estrela` determina o centro do efeito e chama `jogo_estrela_vertices`, que produz os vértices dos dois triângulos e limita suas coordenadas ao intervalo aceito pela interface. A extensão máxima é de 72 × 72 pixels lógicos.
 3. **Dano em área.** `triangulo_toca_inimigo` aplica o teste de eixos separadores entre cada triângulo e a caixa 16 × 16 do inimigo, incluindo contato nas bordas. Um inimigo ativo atingido por qualquer dos triângulos recebe dano uma vez nesse impacto. O alvo diretamente atingido pelo projétil recebe dano de forma explícita. A regra utiliza as caixas de colisão, sem examinar a transparência dos pixels do padrão do inimigo.
-4. **Estado e pontuação.** `ferir_inimigo` atualiza a vida e processa a eliminação. A pontuação é incrementada conforme o tipo eliminado, e os registros de impacto preservam os resultados por alvo. O efeito visual tem temporizador próprio de 0,45 s.
+4. **Estado e pontuação.** `ferir_inimigo` atualiza a vida e processa a eliminação. A pontuação é incrementada conforme o tipo eliminado, e os registros de impacto preservam os resultados por alvo. O efeito visual tem temporizador próprio de 0,45 s. Impactos posteriores podem substituir sua representação visual, embora o dano de cada impacto seja processado individualmente.
 5. **Comandos gráficos.** `tela_estrela` utiliza `jogo_estrela_vertices` para obter a mesma geometria de referência e envia os triângulos aos dois slots do rasterizador. O driver transmite as palavras com o protocolo de aceitação. A fila mantém sua ordem, e a UC reúne as etapas de cada comando antes de habilitar sua atualização.
 6. **Imagem.** O rasterizador avalia as funções de borda para os pixels da varredura. O compositor combina o resultado com sprites e background. A prioridade dos sprites pode encobrir parte do efeito. Quando sua duração termina, a apresentação limpa os slots utilizados.
 
@@ -378,8 +378,6 @@ Teclas mantidas e cliques possuem funções diferentes. O estado mantido de WASD
 #### Movimento, colisão e pontuação
 
 A arena virtual ocupa 960 × 720 pixels lógicos, enquanto o monitor apresenta uma janela lógica de 320 × 240. O deslocamento da câmera é armazenado em tiles. A função `jogo_planejar_scroll` mantém uma cadência de três quadros por passo e compensa o deslocamento diagonal com o fator 1/√2. O comando SCROLL desloca o cenário de acordo com essa referência. A aplicação controla os limites da arena e utiliza o mesmo deslocamento na atualização das entidades.
-
-A regra de impacto da STAR utiliza a geometria compartilhada por `jogo_estrela_vertices` e pela apresentação. A hitbox de cada inimigo é comparada à união dos dois triângulos, e cada alvo recebe dano uma vez por impacto. O efeito visual tem duração própria e ocupa os dois slots de triângulos. Impactos posteriores podem substituir a representação visual da estrela, mesmo quando os eventos de dano já foram processados individualmente.
 
 Os inimigos verde, vespa e vermelho concedem respectivamente 1, 5 e 10 pontos por eliminação. O dano ao jogador pode reduzir a pontuação, com limite inferior zero. A apresentação utiliza três dígitos no HUD. A descrição dos experimentos distingue o incremento de um impacto do placar acumulado. Coletáveis reutilizam slots liberados por inimigos e possuem temporizadores de duração e expiração mantidos no estado da partida.
 
@@ -444,8 +442,6 @@ Na implementação atual, `bee_gpu.c` monta as palavras de TILE e PATTERN em C e
 | `bee_gpu.c`, `gpu_driver_arm.S` | A camada C organiza comandos e mantém cache de atributos. O Assembly realiza a comunicação MMIO com a FPGA. |
 | `bee_monitor.c` | Reúne medições e histórico de eventos e permite exportar dados para análise. |
 
-Na partida, o disparo STAR conecta as regras ao resultado visual. O C calcula a interseção da área de impacto com as hitboxes dos inimigos e aplica dano uma vez por alvo. O desenho utiliza triângulos enviados ao rasterizador. A pontuação muda quando inimigos são eliminados. A regra da STAR utiliza custo 90 de energia, e o tutorial foi atualizado para apresentar esse mesmo valor.
-
 O fluxo de estados compreende menu, seleção de dificuldade, tutorial, partida, pausa e tela final. Na pausa, RESUME retorna à partida preservando o estado de Jogo. RESTART chama a preparação da câmera, jogo_reiniciar e a reconstrução da tela. RETURN TO MENU encerra o laço da partida. A referência temporal é reiniciada na retomada e no reinício.
 
 ### 1.5 Hardware e recursos gráficos
@@ -468,7 +464,7 @@ O módulo `bee_texto.c` utiliza padrões de letras e números da mesma ROM. Os t
 
 O rasterizador mantém dois retângulos e dois triângulos. Um retângulo é definido por dois pontos opostos, com limites mínimo e máximo em cada eixo. O teste de inclusão utiliza comparações com esses limites. Cada triângulo mantém três vértices e cor, e a inclusão do pixel utiliza os sinais de três funções de borda. A última palavra do comando de triângulo seleciona o slot e a margem de coordenadas.
 
-Os slots conservam a figura até nova escrita. Cor zero desativa a figura correspondente. Os triângulos têm prioridade sobre os retângulos. Os botões e a barra de energia usam essas primitivas, e a STAR utiliza os dois triângulos simultaneamente. O módulo também acompanha os comandos de scroll para posicionar a cerca amarela da arena. Esse deslocamento é acumulado com sinal e amostrado na referência de VBlank, mantendo os limites da arena relacionados à câmera.
+Os slots conservam a figura até nova escrita. Cor zero desativa a figura correspondente. Os triângulos têm prioridade sobre os retângulos. Os botões e a barra de energia usam essas primitivas. O módulo também acompanha os comandos de scroll para posicionar a cerca amarela da arena. Esse deslocamento é acumulado com sinal e amostrado na referência de VBlank, mantendo os limites da arena relacionados à câmera.
 
 #### Composição e saída VGA
 
