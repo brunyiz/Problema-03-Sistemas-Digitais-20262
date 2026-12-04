@@ -75,7 +75,6 @@ As cinco gravações estão reunidas na [galeria de vídeos](media/videos/README
   - [Escopo e dinâmica do jogo](#12-escopo-e-dinâmica-do-jogo)
   - [Arquitetura e fluxo de dados](#13-arquitetura-e-fluxo-de-dados)
   - [Fundamentação teórica](#131-fundamentação-teórica)
-  - [Conceitos aplicados ao funcionamento](#132-conceitos-aplicados-ao-funcionamento)
   - [Aplicação e uso efetivo dos módulos](#14-aplicação-e-uso-efetivo-dos-módulos)
   - [Execução sequencial e ausência de mutex](#141-execução-sequencial-e-ausência-de-mutex)
   - [Tempo, entradas e tratamento de falhas](#142-tempo-entradas-e-tratamento-de-falhas)
@@ -272,7 +271,7 @@ Em um sistema com CPU e FPGA, o software executa algoritmos e mantém estruturas
 
 ##### MMIO e driver Assembly ARM
 
-MMIO associa registradores de um periférico a endereços acessíveis pelo processador. O driver mapeia a região física da ponte HPS–FPGA e usa os registradores COMMAND, REQUEST e STATUS para transmitir palavras e consultar o receptor. No projeto, esses registradores estão nos deslocamentos `0x00`, `0x10` e `0x20` da base `0xFF200000`. As rotinas de [gpu_driver_arm.S](software/gpu_driver_arm.S) realizam o acesso e as esperas do protocolo. As barreiras de memória ordenam os acessos ao periférico conforme as necessidades da comunicação.
+MMIO associa registradores de um periférico a endereços acessíveis pelo processador. O driver mapeia a região física da ponte HPS–FPGA e usa os registradores COMMAND, REQUEST e STATUS para transmitir palavras e consultar o receptor. No projeto, esses registradores estão nos deslocamentos `0x00`, `0x10` e `0x20` da base `0xFF200000`. As rotinas de [gpu_driver_arm.S](software/gpu_driver_arm.S) realizam o acesso e as esperas do protocolo. As instruções `dmb` ordenam as leituras e escritas ao periférico. O handshake coordena a aceitação e a conclusão dos comandos.
 
 ##### ISA e instruções de múltiplas palavras
 
@@ -294,7 +293,7 @@ Uma FIFO conserva a ordem de entrada dos dados e desacopla temporariamente o pro
 
 O protocolo diferencia aceitação de conclusão. O driver mantém a palavra estável, alterna REQUEST e aguarda o ACK correspondente. ACK confirma a captura. READY indica espaço disponível, BUSY informa atividade e DONE indica fila e executor ociosos. Essa distinção impede interpretar uma palavra aceita como uma operação gráfica já concluída.
 
-A integração possui domínios de 50 MHz e 25 MHz. Os sinais de controle atravessam sincronizadores, e a estabilidade da palavra até a confirmação faz parte do contrato da transferência. A FIFO desta revisão opera em um único domínio de clock. Ela não é uma FIFO assíncrona com ponteiros Gray. A implementação da recepção está em [fila_comandos.v](src/fila_comandos.v), e a integração dos sinais está em [DE1_SOC_golden_top.v](src/DE1_SOC_golden_top.v).
+Os PIOs operam a 50 MHz, enquanto a FIFO e a unidade de controle operam a 25 MHz. Em [fila_comandos.v](src/fila_comandos.v), a requisição e o comando passam por dois estágios de registradores antes da inserção na fila. A palavra permanece estável até o ACK, conforme o protocolo do driver. Escrita, leitura e ponteiros da FIFO utilizam o mesmo clock de 25 MHz. No retorno, os cinco bits de estado atravessam três estágios a 50 MHz em [DE1_SOC_golden_top.v](src/DE1_SOC_golden_top.v).
 
 ##### VGA, VBlank e atualização da cena
 
@@ -315,25 +314,6 @@ Para um triângulo, uma função de borda avalia a posição de um pixel em rela
 Threads de um processo podem acessar a mesma memória. Quando acessos simultâneos incluem escritas, é necessário coordená-los para evitar leituras inconsistentes ou perda de atualizações. Um mutex permite restringir o acesso a uma região compartilhada a uma thread por vez.
 
 A aplicação atual utiliza uma única thread e executa leitura de entradas, regras e envio de comandos em sequência. Por isso, não utiliza mutex para as estruturas `Entrada` e `Jogo`. A FPGA opera em paralelo com o ARM, mas essa comunicação é coordenada pelo protocolo MMIO e pela FIFO. A justificativa e as consequências dessa organização são detalhadas na seção seguinte.
-
-#### 1.3.2 Conceitos aplicados ao funcionamento
-
-O jogo utiliza os blocos do coprocessador para apresentar o estado calculado no ARM. A tabela relaciona os conceitos às operações concretas desta revisão e aos limites de cada mecanismo.
-
-| Conceito | Aplicação no Bee Defense | Limite da interpretação |
-|---|---|---|
-| Máquinas de estados | As transições de telas definem o contexto das entradas. A FSM da UC sequencia execução, montagem de operandos e esperas de quadro. | Os estados de software são organizados por funções e retornos. Não correspondem a uma segunda implementação da FSM da UC. |
-| Controle e datapath | A UC seleciona a limitação de X e Y na ULA e habilita a escrita de posição no motor. O banco guarda os vértices de comandos multipartes. | LOADI, ALU e SPRITER estão disponíveis no RTL, mas não são apresentados como instruções utilizadas pela lógica principal da partida. |
-| Produtor e consumidor | O ARM produz as palavras, a FIFO preserva sua ordem e o executor consome os comandos. | Esse desacoplamento é entre processador e circuito. A aplicação C possui um único produtor e uma única thread. |
-| Controle de fluxo | READY condiciona a aceitação, REQUEST/ACK confirmam a transferência e DONE informa ociosidade do conjunto fila/executor. | ACK não comprova execução concluída nem apresentação do pixel no monitor. |
-| Travessia entre clocks | A recepção sincroniza a requisição e captura a palavra mantida estável. O retorno de estado também atravessa registradores de sincronização. | A segurança da transferência depende do contrato de estabilidade. A fila não utiliza ponteiros assíncronos Gray. |
-| Ordenação de acessos | O driver usa barreiras `dmb` nos acessos MMIO para ordenar leituras e escritas ao periférico. | Barreiras de memória não substituem o handshake nem constituem um mutex entre threads. |
-| Temporização | O tempo monotônico fornece a referência para `dt`, medições e temporizadores. A pausa interrompe as atualizações da partida. | A taxa da lógica, a frequência nominal VGA e a latência de uma entrada são grandezas diferentes. |
-| Gestão de recursos | IDs de sprites são distribuídos entre HUD, personagens, projéteis e textos. Slots livres são reutilizados pelas entidades. | Há 32 IDs controláveis e 64 padrões de imagem. A ROM ampliada não aumenta a quantidade de instâncias controláveis. |
-| Cache de atributos | A camada gráfica compara posição, atributos e padrão com os últimos valores enviados e evita comandos idênticos. | Esse cache armazena atributos. Ele não é um framebuffer, uma fila de eventos ou uma cópia completa dos pixels da tela. |
-| Integração C e Assembly | Os protótipos expõem as rotinas de comunicação, com argumentos, registradores preservados e retorno de erro definidos. | A camada gráfica C ainda conhece o empacotamento de alguns comandos, como TILE e PATTERN. |
-
-As verificações disponíveis e seus resultados são apresentados na seção de testes. Essa associação entre conceito e código descreve o papel dos mecanismos na entrega, sem atribuir aprovação experimental às verificações ainda sem registro.
 
 ### 1.4 Aplicação e uso efetivo dos módulos
 
@@ -452,7 +432,7 @@ O arquivo `gpu_driver_arm.S` centraliza inicialização MMIO, validação, empac
 
 As rotinas de comando retornam 0 ou −1, com erros como EINVAL, ENODEV, ETIMEDOUT e EPROTO. O timeout é implementado por esperas de software, sujeito ao escalonamento Linux. A aplicação utiliza um único produtor de comandos. O envio de polígonos ocupa múltiplas palavras e pode falhar após um envio parcial. A recuperação dessa situação exige um ensaio dirigido, pois não existe rollback documentado da transação completa.
 
-No jogo atual, a seleção de padrões passa por uma palavra crua com opcode C montada na camada gráfica C. O acesso MMIO permanece no Assembly, e a camada gráfica de suporte conhece o formato de TILE e PATTERN. A lógica das regras em bee_jogo.c recebe e atualiza estruturas de jogo. As imagens são preparadas por MIF. A seleção de padrão muda a imagem associada ao ID entre os padrões existentes na ROM.
+Na implementação atual, `bee_gpu.c` monta as palavras de TILE e PATTERN em C e as encaminha a `gpu_send_word`. O monitor também reconstrói palavras para diagnóstico e, no modo serial, monta e envia individualmente as etapas de retângulos e triângulos. O acesso MMIO e o handshake permanecem no Assembly, mas o empacotamento não está integralmente encapsulado no driver. A lógica de regras em `bee_jogo.c` recebe e atualiza as estruturas da partida. As imagens ficam inicializadas por MIF, e a seleção de padrão associa ao ID uma imagem já presente na ROM.
 
 | Arquivo | Entrada, processamento e saída |
 |---|---|

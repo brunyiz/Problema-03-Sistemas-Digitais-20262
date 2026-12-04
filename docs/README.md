@@ -6,7 +6,6 @@ O [relatório completo do Problema 3](../README.md) está na página inicial do 
 - [Evolução do Problema 2 para o Problema 3](../README.md#112-evolução-do-problema-2-para-o-problema-3)
 - [Fundamentação teórica](../README.md#131-fundamentação-teórica)
 - [Execução sequencial e ausência de mutex](../README.md#141-execução-sequencial-e-ausência-de-mutex)
-- [Conceitos aplicados ao funcionamento](../README.md#132-conceitos-aplicados-ao-funcionamento)
 - [Tempo, entradas e tratamento de falhas](../README.md#142-tempo-entradas-e-tratamento-de-falhas)
 - [Percurso completo de um ataque STAR](../README.md#143-percurso-completo-de-um-ataque-star)
 - [Texto do capítulo para o site](TEXTO_SITE_PBL03.md)
