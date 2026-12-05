@@ -14,7 +14,7 @@ Você controla uma abelha que enfrenta **cinco ondas de inimigos**. Para avança
 
 ### A arena e a câmera
 
-A abelha fica no centro da tela. A arena virtual tem **960 × 720 pixels lógicos**, e a tela mostra uma janela de **320 × 240**, ampliada para 640 × 480 na VGA. Quando você anda, o cenário rola em torno da abelha, usando a instrução `SCROLL` do coprocessador. O fundo se repete, e uma cerca amarela marca os limites da arena.
+A abelha fica no centro da tela. O mundo virtual tem **960 × 720 pixels lógicos**, incluindo o cenário além da cerca. A tela mostra uma janela de **320 × 240**, ampliada para 640 × 480 na VGA. Quando você anda, o cenário rola em torno da abelha, usando a instrução `SCROLL` do coprocessador. O fundo se repete, e uma cerca amarela marca os limites da arena.
 
 ### As quatro armas
 

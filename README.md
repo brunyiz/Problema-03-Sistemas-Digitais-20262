@@ -161,7 +161,7 @@ Ao iniciar uma partida, a função de preparação centraliza a câmera, chama `
 
 #### Movimento e câmera
 
-A abelha permanece no centro lógico da tela, em (160,120). WASD modifica a posição da câmera na arena virtual de 960 × 720 pixels e desloca o cenário e as entidades em relação ao jogador. O fundo usa repetição de textura, enquanto o software limita o deslocamento ao espaço da arena. A relação entre coordenadas lógicas e saída do monitor está descrita em [Composição e saída VGA](#composição-e-saída-vga).
+A abelha permanece no centro da tela, em (160, 120). O mundo virtual mede 960 × 720 pixels lógicos, incluindo a parte do cenário visível além da cerca. WASD desloca a câmera em até 40 tiles para cada lado e 30 para cima ou para baixo a partir da posição inicial. Esses limites mantêm a janela inteira dentro do mundo e definem até onde a abelha pode avançar. A textura do fundo se repete ao longo do percurso. [Configuração do mundo e da câmera](software/bee_config.h)
 
 O movimento ocorre em passos de tile de oito pixels, com cadência de três quadros. Na diagonal, acumuladores e o fator 1/√2 compensam os dois eixos. A função `jogo_planejar_scroll` calcula o passo, e `hw_camera_mover` o traduz em comandos SCROLL. A aplicação mantém o deslocamento acumulado e envia seu inverso ao retornar ao menu ou reiniciar, restaurando a câmera e as cercas da arena.
 
@@ -458,7 +458,7 @@ A validação está organizada em testes automatizados de software, simulação 
 | Aplicação com driver simulado | Modelos registram comandos no lugar do driver real. Asserções verificam eventos de entrada, colisões em agrupamento, limites da câmera, orçamento de IDs e composição das telas conforme a configuração. | [teste_aplicacao.c](software/tests/teste_aplicacao.c) |
 | Monitor | Um modelo de ACK e DONE exercita transmissão normal e serial. Asserções conferem palavras de polígonos, retornos de erro e exportação CSV. | [teste_monitor.c](software/tests/teste_monitor.c) |
 | Execução RTL | Comandos passam pela FIFO, UC, banco, ULA, motor de sprites e rasterizador. As saídas são comparadas aos valores esperados; divergência ou timeout encerra com falha. A ROM de sprites é modelada, limitando a cobertura das imagens reais. | [tb_execucao.sv](testes/tb_execucao.sv) |
-| Controle de quadro | Temporização VGA reduzida alimenta a unidade de quadro. Asserções verificam VBlank, contagem contínua e conclusão por pulso. O ensaio verifica o protocolo de sincronização. | [tb_quadro.sv](testes/tb_quadro.sv) |
+| Controle de quadro | O teste envia um pedido durante o VBlank do quadro 1, após a borda de início. Espera um único pulso de conclusão no VBlank do quadro 2 e verifica que a contagem chega ao quadro 3. | [tb_quadro.sv](testes/tb_quadro.sv) |
 | Partida na placa | O monitor registra atualização da lógica, resposta às entradas, comunicação e eventos de combate. As taxas e os intervalos são comparados às metas definidas no problema. | [CSVs, gráficos e capturas](docs/resultados/software/) |
 | Síntese e temporização | Quartus sintetiza e ajusta o projeto. A análise utiliza recursos do Fitter e margens de timing por clock e modelo temporal. | [Relatórios de compilação](src/output_files/) |
 
@@ -486,7 +486,9 @@ Figura 1: Taxa de atualização registrada pela aplicação nas condições expe
 
 #### Resposta às entradas
 
-Nos dois testes de latência, a medida de WASD entre evento evdev e DONE apresentou máximos de 330,622 ms e 512,113 ms, com 3 de 45 e 10 de 109 amostras acima de 100 ms. Os eventos de mira e disparo listados ficaram abaixo de 100 ms nas amostras consideradas. A cadência de scroll, a espera no laço sequencial e a associação de eventos pendentes precisam ser separadas para identificar a origem dos picos. Os dados não permitem atribuí-los exclusivamente à ausência de uma thread de entrada.
+O intervalo entre o evento evdev e DONE excedeu 100 ms em 3 de 45 amostras de WASD no primeiro teste e em 10 de 109 no segundo. Mira e disparo ficaram abaixo da meta nas amostras registradas.
+
+Nos dois maiores picos, o intervalo dominante ocorreu **depois de o C ler a tecla e antes de o monitor registrar o deslocamento**. Para D, foram 319,212 dos 330,622 ms totais. Para A, foram 503,930 dos 512,113 ms totais. Esse intervalo pode atravessar vários quadros. Enquanto a tecla segue pressionada e ainda não houve movimento correspondente, o monitor mantém a amostra pendente e reavalia a condição a cada atualização. Os registros localizam a espera nessa etapa. A causa do atraso em cada partida permanece em aberto. [Instrumentação de entrada](software/bee_monitor.c)
 
 ![Latência de WASD no segundo teste](docs/resultados/software/grafico_wasd_02.png)
 

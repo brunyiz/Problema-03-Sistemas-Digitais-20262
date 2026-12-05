@@ -67,7 +67,7 @@ A prioridade é sprites > polígonos > background. O sprite de menor ID tem prio
 
 ## 3. Vídeo, armazenamento e capacidade
 
-Clock de sistema 50 MHz e clock de vídeo 25 MHz (divisor por dois). VGA ativo de 640 × 480, com 800 × 525 posições totais por quadro; coordenadas lógicas 320 × 240 ampliadas por dois. Frequência nominal = 25.000.000/(800×525) = **59,52 Hz**. A frequência física não foi medida. Arena de 960 × 720 é virtual e mantida em software, não um framebuffer dessa dimensão.
+Clock de sistema 50 MHz e clock de vídeo 25 MHz (divisor por dois). VGA ativo de 640 × 480, com 800 × 525 posições totais por quadro; coordenadas lógicas 320 × 240 ampliadas por dois. Frequência nominal = 25.000.000/(800×525) = **59,52 Hz**. A frequência física não foi medida. O software mantém as coordenadas do mundo virtual. A FPGA reutiliza a textura de fundo durante o scroll.
 
 | Memória | Profundidade × largura | Capacidade útil | Fonte |
 |---|---|---:|---|

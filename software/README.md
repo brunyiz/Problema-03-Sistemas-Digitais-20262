@@ -42,7 +42,7 @@ flowchart TD
 
 ## 2. Mecânicas e restrições
 
-Área lógica 320 × 240, tiles de 8 × 8, arena virtual 960 × 720, câmera centralizada na abelha. O cenário é deslocado por SCROLL; o software limita a câmera e restaura seus deslocamentos ao voltar ao menu. São cinco corações (10 unidades de HP no monitor), placar de três dígitos e energia máxima de 100, regenerada a 22 unidades/s após atraso de 0,7 s.
+Área lógica 320 × 240, tiles de 8 × 8, mundo virtual de 960 × 720 pixels que inclui o cenário além da cerca, câmera centralizada na abelha. O cenário é deslocado por SCROLL; o software limita a câmera e restaura seus deslocamentos ao voltar ao menu. São cinco corações (10 unidades de HP no monitor), placar de três dígitos e energia máxima de 100, regenerada a 22 unidades/s após atraso de 0,7 s.
 
 | Arma | Dano máximo (unidades de HP do monitor) | Energia |
 |---|---:|---:|
