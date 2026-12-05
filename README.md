@@ -250,64 +250,46 @@ As regras estão em [bee_jogo.c](software/bee_jogo.c), os valores em [bee_config
 flowchart LR
   I[Teclado e mouse USB] --> E[Leitura evdev]
   E --> J[Regras e estados do jogo em C]
-  J --> G[Composição e camada gráfica em C]
+  J --> G[Preparação dos comandos gráficos em C]
   G --> D[Driver em Assembly ARM]
   D -->|MMIO: comando e requisição| F[Fila e unidade de controle na FPGA]
   F --> U[Motores de background, sprites e polígonos]
   U --> C[Compositor e conversão de cor]
   C --> V[Controlador VGA e monitor]
-  F -->|ACK e STATUS| D
+  F -->|STATUS com ACK| D
 ```
-
-O fluxo divide as responsabilidades entre aplicação, comunicação e geração de imagem. As seções de software e hardware detalham os módulos de cada parte; a fundamentação apresenta os conceitos utilizados nessa integração.
 
 #### 1.3.1 Fundamentação teórica
 
-A arquitetura do Bee Defense relaciona conceitos de sistemas digitais e programação de sistemas às tarefas executadas durante uma partida. Os conceitos abaixo explicam a divisão entre ARM e FPGA, a execução das instruções e a organização da atualização da cena.
+##### Divisão de trabalho entre ARM e FPGA
 
-##### Integração entre processador e lógica programável
+O estado da partida e o estado gráfico têm funções distintas. No ARM, o programa em C interpreta teclado e mouse, calcula movimento e colisões e decide quais atributos da cena precisam mudar. Na FPGA, os motores gráficos conservam esses atributos e fornecem a cor de cada pixel à medida que o controlador VGA percorre a tela. Entre duas atualizações do jogo, a varredura continua usando os atributos disponíveis.
 
-Em um sistema com CPU e FPGA, o software executa algoritmos e mantém estruturas de dados, enquanto circuitos dedicados realizam funções descritas em hardware. Essa divisão permite que a varredura do vídeo continue enquanto o processador lê entradas ou calcula o próximo estado da partida.
+Essa divisão explica o modelo de concorrência do Bee Defense. Ler entradas e atualizar a estrutura `Jogo` são etapas sucessivas da mesma thread. Um mutex serviria para proteger dados compartilhados entre threads com acessos concorrentes. Aqui, a coordenação entre o programa e o circuito ocorre na interface de comandos.
 
-##### MMIO e driver Assembly ARM
+##### Da escrita no ARM à aceitação de uma palavra
 
-MMIO associa registradores de um periférico a endereços acessíveis pelo processador. Leituras e escritas nesses endereços permitem transmitir comandos e consultar estado. As instruções `dmb` do ARM ordenam esses acessos; o handshake entre produtor e receptor determina quando a transferência foi aceita. Ordenação de memória e confirmação de transferência cumprem funções distintas.
+O acesso por memória mapeada (MMIO) permite ao ARM usar instruções de leitura e escrita para acessar registradores do periférico. O driver espera a confirmação da transferência anterior e uma vaga na FIFO (`READY`), escreve a palavra em `COMMAND` e alterna o bit de `REQUEST`. As barreiras `dmb` ordenam os acessos à ponte. A FPGA devolve o novo valor em `ACK` quando insere a palavra na fila. [Rotina de envio em Assembly](software/gpu_driver_arm.S)
 
-##### ISA e instruções de múltiplas palavras
+A requisição passa do domínio de clock dos registradores da ponte para o domínio do executor. O driver mantém a palavra estável até receber a confirmação, dando ao receptor tempo para capturar seus bits em conjunto. A FIFO é síncrona. Seus ponteiros de leitura e escrita avançam no mesmo domínio, e a retirada preserva a ordem de chegada. Enquanto houver uma palavra na fila ou em execução, `BUSY` permanece ativo. `DONE` indica que ambas as etapas estão ociosas. [Recepção e fila de comandos](#recepção-e-fila-de-comandos)
 
-Uma ISA define as operações reconhecidas e a interpretação dos campos de cada instrução. A largura dos campos limita coordenadas, cores e identificadores, e deve coincidir entre o empacotamento no ARM e a decodificação na FPGA.
+##### Da palavra da ISA à operação no datapath
 
-Retângulos recebem dois pontos e triângulos recebem três. Como uma palavra não transporta todos os operandos no formato adotado, esses comandos ocupam duas e três palavras, respectivamente. Os bits de etapa identificam o ponto transmitido. A unidade de controle valida a sequência, enquanto os operandos intermediários permanecem armazenados até completar a primitiva.
+A ISA define como o emissor e o executor interpretam cada palavra. No formato de triângulo, os campos comportam um vértice por palavra. Os bits de etapa identificam a qual dos três vértices pertencem as coordenadas. A unidade de controle (UC) acompanha a etapa esperada, habilita a escrita dos operandos no banco e aciona o rasterizador ao receber a última etapa válida. O retângulo segue o mesmo princípio com dois pontos opostos. [Formatos das instruções](docs/isa/ISA.md)
 
-##### Máquinas de estados, controle e datapath
+Na instrução `SPRITE`, a separação entre controle e datapath aparece na atualização da posição. A máquina de estados da UC seleciona primeiro o eixo X e depois o eixo Y. Em cada passo, a mesma ULA subtrai o limite da coordenada recebida. O sinal de empréstimo seleciona a coordenada quando ela está abaixo do limite ou o próprio limite nos demais casos. Com os dois eixos preparados, a UC habilita a gravação no motor de sprites. [Unidade de controle](src/unidade_controle.v) · [Datapath gráfico](src/datapath_grafico.v)
 
-Uma máquina de estados representa situações de um sistema e as condições de transição entre elas. Na interface do jogo, o estado da tela determina o significado das entradas. Na execução de uma instrução, os estados coordenam a captura de operandos, as operações e a efetivação das escritas.
+##### Sincronização com a varredura
 
-A unidade de controle produz os sinais que sequenciam essas ações. O datapath reúne os elementos que armazenam e transformam os dados: banco de registradores, seleção de operandos, ULA e seleção do resultado. A utilidade dessa separação depende de as operações do datapath integrarem o caminho de execução, como ocorre na limitação das posições descrita na seção de hardware.
+O apagamento vertical (*VBlank*) é o intervalo entre regiões visíveis de quadros consecutivos. A instrução `VSYNC` vincula a execução a esse evento. A unidade de controle de quadro reconhece a entrada em VBlank e emite um pulso de conclusão se houver um pedido pendente ou recebido naquele ciclo. [Controle de quadro](src/unidade_controle_quadro.v)
 
-##### FIFO, handshake e travessia entre clocks
+No ARM, `hw_quadro_iniciar` envia a instrução, consulta `DONE` e marca o instante em que observou a conclusão. O intervalo entre marcas sucessivas fornece a referência para o passo de simulação. As alterações da cena seguem em comandos individuais. O tempo de processamento e envio determina quais delas entram em vigor antes de a varredura voltar à região visível. [Sincronização na aplicação](software/bee_gpu.c)
 
-Uma FIFO conserva a ordem de entrada dos dados e permite desacoplar temporariamente o produtor do executor. Quando o receptor não pode aceitar outra palavra, o produtor precisa aguardar, preservando a ordem dos comandos.
+##### Rasterização e composição do pixel
 
-No protocolo do projeto, o driver mantém a palavra estável, alterna REQUEST e aguarda o ACK correspondente. READY indica espaço disponível, ACK confirma a captura, BUSY informa atividade e DONE indica fila e executor ociosos. Uma palavra aceita pode continuar aguardando execução na fila.
+Para preencher um triângulo, o rasterizador precisa decidir se a coordenada atual da varredura pertence à figura. O circuito usa uma função de borda por lado, princípio descrito por Pineda (1988). Cada resultado indica de que lado da reta orientada está o pixel. O circuito inclui o pixel quando os três resultados são todos maiores ou iguais a zero ou todos menores ou iguais a zero. Assim, aceita as duas ordens de orientação dos vértices e inclui as bordas. [Implementação das funções de borda](src/rasterizador_poligonos.v)
 
-Na passagem entre domínios de clock, registradores de sincronização reduzem o risco de propagação de metastabilidade. A transferência de uma palavra de vários bits também exige que os dados permaneçam estáveis enquanto a requisição é reconhecida. A implementação desses estágios e o clock da fila estão descritos em [Recepção e fila de comandos](#recepção-e-fila-de-comandos).
-
-##### VGA, VBlank e atualização da cena
-
-A VGA utiliza contadores de posição e sinais de sincronização horizontal e vertical. O quadro inclui a região ativa e intervalos de apagamento. Durante o apagamento vertical, ou VBlank, a varredura está fora da região ativa; VSYNC fornece à aplicação uma referência para iniciar a atualização da cena nesse intervalo.
-
-##### Composição, cor e rasterização
-
-A composição escolhe, para cada coordenada, qual camada fornece a cor de saída. A transparência permite revelar camadas inferiores. Padrões guardados em ROM e atributos de instância separam a imagem de um objeto de sua posição e apresentação.
-
-RGB332 representa uma cor em oito bits: três para vermelho, três para verde e dois para azul. A rasterização determina quais pixels pertencem às primitivas geométricas antes dessa composição.
-
-Para um triângulo, uma função de borda avalia a posição de um pixel em relação à reta orientada de cada lado. A combinação dos sinais determina sua inclusão, fundamento associado ao trabalho de Pineda (1988). O [rasterizador_poligonos.v](src/rasterizador_poligonos.v) avalia essas expressões com aritmética com sinal.
-
-##### Concorrência e exclusão mútua
-
-Threads de um processo podem acessar a mesma memória. Quando acessos simultâneos incluem escritas, é necessário coordená-los para evitar leituras inconsistentes ou perda de atualizações. Um mutex permite restringir o acesso a uma região compartilhada a uma thread por vez.
+O compositor recebe as cores produzidas pelos motores para a mesma coordenada. Um pixel válido de sprite tem prioridade. Na sua ausência, uma cor de polígono diferente de zero cobre o fundo. A cor selecionada usa RGB332, com três bits para vermelho, três para verde e dois para azul, e segue para a conversão de saída. [Compositor](src/compositor.v) · [Saída VGA](#composição-e-saída-vga)
 
 ### 1.4 Aplicação e uso efetivo dos módulos
 
@@ -325,11 +307,7 @@ A aplicação é organizada em C GNU99, com uma interface para o driver Assembly
 
 #### 1.4.1 Execução sequencial e ausência de mutex
 
-A aplicação executa em uma única thread, sem `pthread_create` e sem mutex. Leitura de entradas, atualização das regras e envio dos comandos ocorrem em sequência. Dessa forma, `Entrada` e `Jogo` não recebem acessos simultâneos de threads distintas, dispensando exclusão mútua sobre essas estruturas.
-
-A geração contínua de VGA ocorre no circuito da FPGA. O paralelismo entre ARM e FPGA é coordenado pelo protocolo de comandos descrito na fundamentação. Há um único produtor de comandos no software, o que preserva a sequência das palavras de cada instrução.
-
-Enquanto a thread principal processa a cena ou aguarda o coprocessador, os eventos permanecem nas filas do Linux até a próxima leitura. A relação entre essa organização e os intervalos de resposta é analisada na seção de resultados.
+No laço de partida, `in_drenar` atualiza `Entrada` antes de `jogo_atualizar` consultar as teclas e os botões. A apresentação lê o estado resultante e envia os comandos na ordem do quadro. Como essas chamadas ocorrem na mesma thread, cada etapa recebe o estado deixado pela anterior. Enquanto a aplicação processa a cena ou aguarda a FPGA, os novos eventos ficam nas filas do Linux até a próxima leitura. [Laço da partida](software/bee_partida.c)
 
 #### 1.4.2 Tempo, entradas e tratamento de falhas
 
